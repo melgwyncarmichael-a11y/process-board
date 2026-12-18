@@ -6,9 +6,9 @@ import type { ReactNode } from 'react';
 import { NAV, activeHref } from './nav';
 import styles from './Shell.module.css';
 
-type Props = { viewer: { name: string; job: string }; switcher?: ReactNode };
+type Props = { company: string; viewer: { name: string; job: string }; switcher?: ReactNode };
 
-export function Sidebar({ viewer, switcher }: Props) {
+export function Sidebar({ company, viewer, switcher }: Props) {
   const current = activeHref(usePathname());
   return (
     <nav aria-label="Main" className={styles.sidebar}>
@@ -24,7 +24,7 @@ export function Sidebar({ viewer, switcher }: Props) {
         </Link>
       ))}
       <div className={styles.account}>
-        <div>Harbourline Services</div>
+        <div>{company}</div>
         <div>
           Signed in: {viewer.name}, {viewer.job}
         </div>

@@ -4,7 +4,7 @@ import { type Page, expect, test } from '@playwright/test';
 const ROUTES: [path: string, heading: string][] = [
   ['/', 'Good morning, Mei'],
   ['/processes', 'Processes'],
-  ['/areas', 'Process areas'],
+  ['/areas', 'Harbourline Services'],
   ['/sources', 'Sources library'],
   ['/settings', 'Settings and access'],
   ['/p/onboarding', 'Onboarding'],
@@ -99,6 +99,7 @@ test('step titles line up, including the current one', async ({ page }) => {
 for (const [path, title] of [
   ['/', 'Process board'],
   ['/processes', 'Processes · Process board'],
+  ['/areas', 'Process areas · Process board'],
   ['/p/onboarding', 'Onboarding · Process board'],
   ['/p/onboarding/access', 'Access · Onboarding · Process board'],
   ['/p/onboarding/sources', 'Sources · Onboarding · Process board'],

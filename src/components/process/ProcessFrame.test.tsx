@@ -22,6 +22,7 @@ test('with access, shows the breadcrumb and the page', async () => {
   expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent(
     'Processes / Hire to retire / Onboarding',
   );
+  expect(screen.getByRole('link', { name: 'Hire to retire' })).toHaveAttribute('href', '/processes?area=Hire+to+retire');
   expect(screen.getByRole('heading', { name: 'Onboarding page' })).toBeInTheDocument();
 });
 

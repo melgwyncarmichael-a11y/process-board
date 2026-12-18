@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PersonSwitcher } from '@/components/shell/PersonSwitcher';
 import { Sidebar } from '@/components/shell/Sidebar';
 import styles from '@/components/shell/Shell.module.css';
+import { COMPANY } from '@/server/sample-data';
 import { demoRolesEnabled, getViewer } from '@/server/viewer';
 import './globals.css';
 
@@ -24,6 +25,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         </a>
         <div className={styles.shell}>
           <Sidebar
+            company={COMPANY}
             viewer={{ name, job }}
             switcher={demoRolesEnabled() ? <PersonSwitcher currentId={id} /> : undefined}
           />

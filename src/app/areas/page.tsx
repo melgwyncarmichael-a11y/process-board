@@ -1,12 +1,8 @@
-import { PageHeading } from '@/components/PageHeading';
+import { AreasView } from '@/components/areas/AreasView';
+import { api } from '@/server/api';
 
 export const metadata = { title: 'Process areas' };
 
-export default function AreasPage() {
-  return (
-    <>
-      <PageHeading title="Process areas" />
-      <p>This page is coming soon.</p>
-    </>
-  );
+export default async function AreasPage() {
+  return <AreasView data={await api.getAreas()} />;
 }

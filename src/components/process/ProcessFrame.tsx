@@ -27,7 +27,7 @@ export async function ProcessFrame({ processId, viewing, children }: Props) {
   if (p.access === 'none') {
     return (
       <>
-        <Breadcrumb trail={[p.name]} />
+        <Breadcrumb name={p.name} />
         <PageHeading title={p.name}>
           <p>You don&apos;t have access to this process. Requesting access is coming soon.</p>
         </PageHeading>
@@ -45,7 +45,7 @@ export async function ProcessFrame({ processId, viewing, children }: Props) {
 
   return (
     <>
-      <Breadcrumb trail={[p.area, p.name]} />
+      <Breadcrumb area={p.area} name={p.name} />
       <StepBar items={processSteps(p)} viewing={viewing} />
       {children(p)}
     </>
