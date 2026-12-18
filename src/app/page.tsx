@@ -1,3 +1,10 @@
+import { PageHeading } from '@/components/PageHeading';
+
 export default function HomePage() {
-  return <h1>Home</h1>;
+  return (
+    <>
+      <PageHeading title="Home" />
+      <p>This page is coming soon.</p>
+    </>
+  );
 }

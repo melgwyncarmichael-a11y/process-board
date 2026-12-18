@@ -1,0 +1,12 @@
+.heading {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 18px;
+  border-top: 10px solid var(--ink);
+}
+
+.sample {
+  color: var(--mute);
+  font-size: 13px;
+}
