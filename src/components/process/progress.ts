@@ -44,7 +44,7 @@ export function processSteps(p: GrantedProcess): StepItem[] {
     {
       id: 'approve',
       title: '4 Approve',
-      status: version ? `${approved ? 'Approved by ' : ''}${version.approver}` : 'Approver not chosen',
+      status: p.approver ? `${approved ? 'Approved by' : 'Approver:'} ${p.approver}` : 'Approver not chosen',
       href: base,
     },
     {

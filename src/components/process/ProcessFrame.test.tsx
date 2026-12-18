@@ -1,12 +1,17 @@
 import { render, screen } from '@testing-library/react';
+import { PEOPLE } from '@/server/sample-data';
 import { ProcessFrame } from './ProcessFrame';
+
+vi.mock('@/server/viewer', () => ({ getViewer: async () => PEOPLE[0] }));
 
 test('without access, shows only the name and how to ask', async () => {
   const children = vi.fn();
   render(await ProcessFrame({ processId: 'disciplinary-cases', children }));
   expect(children).not.toHaveBeenCalled();
   expect(screen.getByRole('heading', { name: 'Disciplinary cases' })).toBeInTheDocument();
-  expect(screen.getByText(/The owner will get your request/)).toBeInTheDocument();
+  expect(
+    screen.getByText("You don't have access to this process. Requesting access is coming soon."),
+  ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Request access' })).toBeDisabled();
   expect(screen.getByRole('link', { name: 'Back to processes' })).toHaveAttribute('href', '/processes');
   expect(screen.queryByText(/Hire to retire/)).not.toBeInTheDocument();

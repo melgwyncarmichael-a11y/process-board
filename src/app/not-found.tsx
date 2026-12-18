@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { NOT_FOUND_TITLE } from '@/lib/process-title';
+import { NOT_FOUND_TITLE } from '@/server/process-title';
 
 export const metadata = { title: NOT_FOUND_TITLE };
 

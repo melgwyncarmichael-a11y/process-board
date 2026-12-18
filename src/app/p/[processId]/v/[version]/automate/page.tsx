@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { PageHeading } from '@/components/PageHeading';
 import { ProcessFrame } from '@/components/process/ProcessFrame';
-import { canOpenAutomate } from '@/lib/process-summary';
-import { processMetadata } from '@/lib/process-title';
+import { canOpenAutomate } from '@/lib/automate';
+import { processMetadata } from '@/server/process-title';
 
 export async function generateMetadata({ params }: PageProps<'/p/[processId]/v/[version]/automate'>) {
   const { processId, version } = await params;
@@ -28,7 +28,7 @@ export default async function AutomatePage({ params }: PageProps<'/p/[processId]
                 <p>
                   {v.verified < v.verifiers
                     ? `Waiting for verification: ${v.verified} of ${v.verifiers} people done.`
-                    : `Waiting for ${v.approver}.`}
+                    : `Waiting for ${p.approver ?? 'an approver'}.`}
                 </p>
                 <div>
                   <Link href={`/p/${p.id}`} className="btn">

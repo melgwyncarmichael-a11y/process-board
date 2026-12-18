@@ -2,8 +2,8 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { ReactNode } from 'react';
 import { PageHeading } from '@/components/PageHeading';
-import { getProcessSummary } from '@/lib/process-summary';
 import type { GrantedProcess } from '@/lib/types';
+import { api } from '@/server/api';
 import { Breadcrumb } from './Breadcrumb';
 import styles from './Process.module.css';
 import { StepBar } from './StepBar';
@@ -21,7 +21,7 @@ type Props = {
  * nothing about a restricted process is ever created for someone without access.
  */
 export async function ProcessFrame({ processId, viewing, children }: Props) {
-  const p = await getProcessSummary(processId);
+  const p = await api.getProcess(processId);
   if (!p) notFound();
 
   if (p.access === 'none') {
@@ -29,13 +29,12 @@ export async function ProcessFrame({ processId, viewing, children }: Props) {
       <>
         <Breadcrumb trail={[p.name]} />
         <PageHeading title={p.name}>
-          <p>You don&apos;t have access to this process. The owner will get your request.</p>
+          <p>You don&apos;t have access to this process. Requesting access is coming soon.</p>
         </PageHeading>
         <div className={styles.actions}>
           <button type="button" className="btn btn-primary" disabled>
             Request access
           </button>
-          <span>Coming soon</span>
           <Link href="/processes" className="btn">
             Back to processes
           </Link>

@@ -1,22 +1,44 @@
+export type Role = 'viewer' | 'contributor' | 'verifier' | 'approver' | 'owner';
+export type AccessLevel = 'open' | 'team' | 'restricted';
+
 /** in_review: sent for verification, not yet approved. */
 export type VersionStatus = 'in_review' | 'approved';
 
-export type ProcessSummary =
-  | { access: 'none'; id: string; name: string }
-  | {
-      access: 'granted';
-      id: string;
-      name: string;
-      area: string;
-      draft?: { number: number; openQuestions: number };
-      sources: { read: number; onHold: number };
-      version?: {
-        number: number;
-        status: VersionStatus;
-        verified: number;
-        verifiers: number;
-        approver: string;
-      };
-    };
+/** What the viewer may do. Worked out on the server; the UI only reads it. */
+export type Capabilities = {
+  canViewEvidence: boolean;
+  canEditDraft: boolean;
+  canVerifyLaneIds: string[];
+  canApprove: boolean;
+  canManageAccess: boolean;
+  canAcceptSuggestions: boolean;
+  canAddSources: boolean;
+  canAnswerQuestions: boolean;
+  canComment: boolean;
+  canSendForVerification: boolean;
+  canSetSignOffFlag: boolean;
+  canChangeScores: boolean;
+  canSendDecision: boolean;
+  canExport: boolean;
+};
 
-export type GrantedProcess = Extract<ProcessSummary, { access: 'granted' }>;
+export type DraftSummary = { number: number; openQuestions: number };
+export type SourceCounts = { read: number; onHold: number };
+export type VersionSummary = { number: number; status: VersionStatus; verified: number; verifiers: number };
+
+export type GrantedProcess = {
+  access: 'granted';
+  id: string;
+  name: string;
+  area: string;
+  level: AccessLevel;
+  owner: string;
+  approver?: string;
+  role: Role;
+  can: Capabilities;
+  sources: SourceCounts;
+  draft?: DraftSummary;
+  version?: VersionSummary;
+};
+
+export type ProcessSummary = { access: 'none'; id: string; name: string } | GrantedProcess;

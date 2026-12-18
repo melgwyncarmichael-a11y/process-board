@@ -1,12 +1,10 @@
 import { render, screen, within } from '@testing-library/react';
-import { getProcessSummary } from '@/lib/process-summary';
-import type { GrantedProcess } from '@/lib/types';
+import { grantedTo } from '@/server/testing';
 import { StepBar } from './StepBar';
 import { processSteps } from './progress';
 
-test('shows done, current and locked steps in words', async () => {
-  const p = (await getProcessSummary('onboarding')) as GrantedProcess;
-  render(<StepBar items={processSteps(p)} viewing="draft" />);
+test('shows done, current and locked steps in words', () => {
+  render(<StepBar items={processSteps(grantedTo('mei-lin', 'onboarding'))} viewing="draft" />);
   const items = within(screen.getByRole('list', { name: 'Process steps' })).getAllByRole('listitem');
 
   expect(items).toHaveLength(5);
