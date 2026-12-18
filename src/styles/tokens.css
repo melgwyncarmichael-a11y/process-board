@@ -1,0 +1,12 @@
+:root {
+  --ink: #111111;
+  --paper: #ffffff;
+  /* Only for what needs attention. Never navigation, stages or placements. */
+  --signal: #e4002b;
+  --signal-text: #c10024;
+  --grey: #ececec;
+  --lane: #f2f2f2;
+  --line: #d4d4d4;
+  --mute: #5a5a5a;
+  --on-ink-mute: #bdbdbd;
+}
