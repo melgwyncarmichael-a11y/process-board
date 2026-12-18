@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import table from '@/components/Table.module.css';
 import type { Task, TaskKind } from '@/lib/home';
 import styles from './Home.module.css';
 
@@ -13,8 +14,8 @@ const KIND: Record<TaskKind, string> = {
 export function TaskTable({ tasks }: { tasks: Task[] }) {
   return (
     // Focusable, so a keyboard can scroll it sideways on a small screen.
-    <div className={styles.scroll} role="region" aria-labelledby="tasks-heading" tabIndex={0}>
-      <table className={styles.table} aria-labelledby="tasks-heading">
+    <div className={table.scroll} role="region" aria-labelledby="tasks-heading" tabIndex={0}>
+      <table className={`${table.table} ${styles.tasks}`} aria-labelledby="tasks-heading">
         <thead>
           <tr>
             <th scope="col">Type</th>
@@ -27,7 +28,7 @@ export function TaskTable({ tasks }: { tasks: Task[] }) {
           {tasks.map((task) => (
             <tr key={task.id}>
               <td>
-                <span className={styles.chip}>{KIND[task.kind]}</span>
+                <span className={table.chip}>{KIND[task.kind]}</span>
               </td>
               <td>
                 <b>{task.title}</b>

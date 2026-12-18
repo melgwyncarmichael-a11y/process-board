@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import table from '@/components/Table.module.css';
 import type { ProcessItem } from '@/lib/home';
 import { roleName } from '@/lib/role-name';
 import styles from './Home.module.css';
@@ -14,7 +15,7 @@ export function ProcessList({ title, items }: { title: string; items: ProcessIte
               <span className={styles.processText}>
                 <b>{p.name}</b> <span className={styles.detail}>{p.status}</span>
               </span>{' '}
-              <span className={styles.chip}>{roleName(p.role)}</span>
+              <span className={table.chip}>{roleName(p.role)}</span>
             </Link>
           </li>
         ))}

@@ -63,45 +63,14 @@
   font-size: 24px;
 }
 
-.scroll {
-  overflow-x: auto;
-}
-
-.table {
-  width: 100%;
+.tasks {
   min-width: 520px;
-  border-collapse: collapse;
-  font-size: 15px;
 }
 
-.table th {
-  padding: 8px 12px 8px 0;
-  border-bottom: 2px solid var(--ink);
-  color: var(--mute);
-  font-size: 13px;
-  font-weight: 600;
-  text-align: left;
-}
-
-.table td {
-  padding: 12px 12px 12px 0;
-  border-bottom: 1px solid var(--line);
-  vertical-align: middle;
-}
-
-.table th:last-child,
-.table td:last-child {
+.tasks th:last-child,
+.tasks td:last-child {
   padding-right: 4px;
   text-align: right;
-}
-
-.chip {
-  display: inline-block;
-  padding: 1px 8px;
-  border: 1.5px solid var(--ink);
-  font-size: 13px;
-  font-weight: 700;
-  white-space: nowrap;
 }
 
 .detail {

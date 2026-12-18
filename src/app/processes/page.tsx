@@ -1,12 +1,22 @@
 import { PageHeading } from '@/components/PageHeading';
+import { FilterBar } from '@/components/library/FilterBar';
+import { LibraryTable } from '@/components/library/LibraryTable';
+import { api } from '@/server/api';
 
 export const metadata = { title: 'Processes' };
 
-export default function ProcessesPage() {
+const first = (value?: string | string[]) => (Array.isArray(value) ? value[0] : value);
+
+export default async function ProcessesPage({ searchParams }: PageProps<'/processes'>) {
+  const { show, area, q } = await searchParams;
+  const library = await api.getLibrary({ show: first(show), area: first(area), q: first(q) });
   return (
     <>
-      <PageHeading title="Processes" />
-      <p>This page is coming soon.</p>
+      <PageHeading title="Processes">
+        <p>Every process you&apos;re allowed to know about. Some show only their name, unless you have access.</p>
+      </PageHeading>
+      <FilterBar library={library} />
+      <LibraryTable library={library} />
     </>
   );
 }
