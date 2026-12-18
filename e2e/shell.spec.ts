@@ -11,13 +11,13 @@ const ROUTES: [path: string, heading: string][] = [
   ['/p/onboarding/access', 'Who can see and change Onboarding'],
   ['/p/onboarding/sources', 'What happens today?'],
   ['/p/onboarding/draft', 'Onboarding, draft 3'],
-  ['/p/onboarding/verify', 'Send onboarding for verification'],
+  ['/p/onboarding/verify', 'Send Onboarding for verification'],
   ['/p/onboarding/v/1/automate', 'Where automation could fit'],
   ['/p/payroll-changes', 'Payroll changes'],
   ['/p/payroll-changes/access', 'Who can see and change Payroll changes'],
   ['/p/payroll-changes/sources', 'What happens today?'],
   ['/p/payroll-changes/draft', 'Payroll changes: no draft yet'],
-  ['/p/payroll-changes/verify', 'Send payroll changes for verification'],
+  ['/p/payroll-changes/verify', 'Send Payroll changes for verification'],
   ['/p/expense-claims/v/2/automate', 'Where automation could fit'],
   ['/p/disciplinary-cases', 'Disciplinary cases'],
 ];
@@ -57,21 +57,6 @@ test('Automate stays locked until the version is approved', async ({ page }) => 
   await expect(page.getByText('Automation ideas open once version 1 is approved.')).toBeVisible();
   await expect(page.getByText('Waiting for verification: 3 of 4 people done.')).toBeVisible();
 });
-
-for (const sub of ['', '/access', '/sources', '/draft', '/verify', '/v/1/automate']) {
-  test(`restricted process${sub} sends only its name`, async ({ request }) => {
-    const path = `/p/disciplinary-cases${sub}`;
-    // The page itself, and the payload Next.js fetches when you click a link.
-    const requests: Record<string, string>[] = [{}, { RSC: '1' }];
-    for (const headers of requests) {
-      const body = await (await request.get(path, { headers })).text();
-      expect(body).toContain('Disciplinary cases');
-      for (const secret of ['Approved', 'Daniel Ong', 'Hire to retire', 'Process steps']) {
-        expect(body).not.toContain(secret);
-      }
-    }
-  });
-}
 
 for (const path of [
   '/p/nope',

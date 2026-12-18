@@ -15,6 +15,10 @@ npm run dev
 
 Then open http://localhost:3000.
 
+## See it as someone else
+
+In development, use **View as** at the bottom of the sidebar to switch between sample people with different roles. A production build hides it unless you set `DEMO_ROLES=1`.
+
 ## Check it
 
 ```bash

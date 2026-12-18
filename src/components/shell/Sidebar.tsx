@@ -2,10 +2,13 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import type { ReactNode } from 'react';
 import { NAV, activeHref } from './nav';
 import styles from './Shell.module.css';
 
-export function Sidebar() {
+type Props = { viewer: { name: string; job: string }; switcher?: ReactNode };
+
+export function Sidebar({ viewer, switcher }: Props) {
   const current = activeHref(usePathname());
   return (
     <nav aria-label="Main" className={styles.sidebar}>
@@ -22,7 +25,10 @@ export function Sidebar() {
       ))}
       <div className={styles.account}>
         <div>Harbourline Services</div>
-        <div>Signed in: Mei Lin, HR operations</div>
+        <div>
+          Signed in: {viewer.name}, {viewer.job}
+        </div>
+        {switcher}
       </div>
     </nav>
   );

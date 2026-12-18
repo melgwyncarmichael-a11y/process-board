@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
 import { Archivo } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { PersonSwitcher } from '@/components/shell/PersonSwitcher';
 import { Sidebar } from '@/components/shell/Sidebar';
 import styles from '@/components/shell/Shell.module.css';
+import { demoRolesEnabled, getViewer } from '@/server/viewer';
 import './globals.css';
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' });
@@ -12,7 +14,8 @@ export const metadata: Metadata = {
   description: 'Map how work gets done and find where automation could help.',
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  const { id, name, job } = await getViewer();
   return (
     <html lang="en" className={archivo.variable}>
       <body>
@@ -20,7 +23,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to content
         </a>
         <div className={styles.shell}>
-          <Sidebar />
+          <Sidebar
+            viewer={{ name, job }}
+            switcher={demoRolesEnabled() ? <PersonSwitcher currentId={id} /> : undefined}
+          />
           <main id="content" tabIndex={-1} className={styles.content}>
             {children}
           </main>
