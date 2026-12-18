@@ -1,7 +1,13 @@
 import 'server-only';
 import { MAX_QUERY, MIN_QUERY, type SearchResults } from '@/lib/search';
+import type { Role } from '@/lib/types';
 import { roleFor } from './access';
-import { PEOPLE, PROCESSES, type Person } from './sample-data';
+import { PEOPLE, PROCESSES, type Person, type ProcessRecord } from './sample-data';
+
+/** Steps this role may know about. Viewers see approved maps only. */
+export function searchableSteps(record: ProcessRecord, role: Role) {
+  return role !== 'viewer' || record.version?.status === 'approved' ? (record.steps ?? []) : [];
+}
 
 /** Searches only processes this person can see, and people named on them. */
 export function searchFor(person: Person, rawQuery: string): SearchResults {
@@ -20,10 +26,8 @@ export function searchFor(person: Person, rawQuery: string): SearchResults {
       .filter(({ record }) => matches(record.name))
       .map(({ record: { id, name, area } }) => ({ id, name, area })),
     steps: visible
-      // Viewers see approved maps only.
-      .filter(({ record, role }) => role !== 'viewer' || record.version?.status === 'approved')
-      .flatMap(({ record }) =>
-        (record.steps ?? [])
+      .flatMap(({ record, role }) =>
+        searchableSteps(record, role)
           .filter((step) => matches(step.name))
           .map((step) => ({ ...step, processId: record.id, processName: record.name })),
       ),

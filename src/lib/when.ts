@@ -18,11 +18,17 @@ export function dueLabel(due: Due, now: Date): string {
   return days === 1 ? 'Tomorrow' : shortDate(date);
 }
 
-export function agoLabel(at: string, now: Date): string {
+/** "Today", "Yesterday" or "16 Dec". */
+export function dayLabel(at: string, now: Date): string {
   const then = new Date(at);
   const days = dayNumber(now) - dayNumber(then);
-  if (days === 1) return 'Yesterday';
-  if (days > 1) return shortDate(then);
+  if (days <= 0) return 'Today';
+  return days === 1 ? 'Yesterday' : shortDate(then);
+}
+
+export function agoLabel(at: string, now: Date): string {
+  const then = new Date(at);
+  if (dayNumber(then) < dayNumber(now)) return dayLabel(at, now);
   const minutes = Math.max(1, Math.floor((now.getTime() - then.getTime()) / 60_000));
   return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
 }

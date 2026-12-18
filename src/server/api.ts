@@ -1,9 +1,11 @@
 import 'server-only';
 import type { HomeData } from '@/lib/home';
+import type { Library } from '@/lib/library';
 import type { SearchResults } from '@/lib/search';
 import type { ProcessSummary } from '@/lib/types';
 import { summaryFor } from './access';
 import { homeFor } from './home';
+import { libraryFor } from './library';
 import { PROCESSES } from './sample-data';
 import { searchFor } from './search';
 import { getViewer } from './viewer';
@@ -16,6 +18,8 @@ export interface Api {
   getHome(): Promise<HomeData>;
   /** Processes, steps and people the signed-in person may see. */
   search(query: string): Promise<SearchResults>;
+  /** Every process the signed-in person may know about. Unknown filters are ignored. */
+  getLibrary(raw: { show?: string; area?: string; q?: string }): Promise<Library>;
 }
 
 export const api: Api = {
@@ -28,5 +32,8 @@ export const api: Api = {
   },
   async search(query) {
     return searchFor(await getViewer(), query);
+  },
+  async getLibrary(raw) {
+    return libraryFor(await getViewer(), raw);
   },
 };

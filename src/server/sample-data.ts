@@ -12,6 +12,7 @@ export type Person = { id: string; name: string; job: string; teams: string[] };
 export type ProcessRecord = {
   id: string;
   name: string;
+  updatedAt: string;
   area: string;
   level: AccessLevel;
   /** For team access: anyone in these teams is at least a viewer. */
@@ -63,6 +64,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'onboarding',
     name: 'Onboarding',
+    updatedAt: '2026-12-18T09:20:00+08:00',
     area: 'Hire to retire',
     level: 'team',
     teams: ['HR', 'IT', 'Payroll', 'Managers'],
@@ -101,6 +103,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'recruitment',
     name: 'Recruitment',
+    updatedAt: '2026-12-18T08:30:00+08:00',
     area: 'Hire to retire',
     level: 'team',
     teams: ['HR', 'Talent', 'Managers'],
@@ -122,6 +125,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'payroll-changes',
     name: 'Payroll changes',
+    updatedAt: '2026-12-16T14:00:00+08:00',
     area: 'Hire to retire',
     level: 'restricted',
     teams: [],
@@ -133,6 +137,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'expense-claims',
     name: 'Expense claims',
+    updatedAt: '2026-12-12T10:00:00+08:00',
     area: 'Record to report',
     level: 'open',
     teams: [],
@@ -165,6 +170,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'supplier-onboarding',
     name: 'Supplier onboarding',
+    updatedAt: '2026-12-10T11:00:00+08:00',
     area: 'Procure to pay',
     level: 'team',
     teams: ['Finance', 'Procurement'],
@@ -184,6 +190,7 @@ export const PROCESSES: ProcessRecord[] = [
   {
     id: 'disciplinary-cases',
     name: 'Disciplinary cases',
+    updatedAt: '2026-12-17T15:00:00+08:00',
     area: 'Hire to retire',
     level: 'restricted',
     teams: [],

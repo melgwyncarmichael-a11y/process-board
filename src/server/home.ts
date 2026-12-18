@@ -16,7 +16,8 @@ function statusLine({ draft, version }: GrantedProcess): string {
   return draft ? `Draft ${draft.number}, ${count(draft.openQuestions, 'question')} open` : 'Adding sources';
 }
 
-function tasksOn({ record, process: p }: Visible, person: Person, now: Date): DatedTask[] {
+/** Everything waiting for this person on one process they can see. */
+export function tasksOn({ record, process: p }: Visible, person: Person, now: Date): DatedTask[] {
   const { id, name, draft, version } = record;
   const base = `/p/${id}`;
   const mine = <T extends { personId: string }>(items: T[] = []) => items.filter((i) => i.personId === person.id);
