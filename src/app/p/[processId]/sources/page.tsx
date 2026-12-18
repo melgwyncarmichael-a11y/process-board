@@ -4,7 +4,7 @@ import { ProcessFrame } from '@/components/process/ProcessFrame';
 export default async function SourcesPage({ params }: PageProps<'/p/[processId]/sources'>) {
   const { processId } = await params;
   return (
-    <ProcessFrame processId={processId}>
+    <ProcessFrame processId={processId} viewing="sources">
       {() => (
         <>
           <PageHeading title="What happens today?" />

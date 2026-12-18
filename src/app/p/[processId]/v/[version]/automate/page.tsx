@@ -7,7 +7,7 @@ import { canOpenAutomate } from '@/lib/process-summary';
 export default async function AutomatePage({ params }: PageProps<'/p/[processId]/v/[version]/automate'>) {
   const { processId, version } = await params;
   return (
-    <ProcessFrame processId={processId}>
+    <ProcessFrame processId={processId} viewing="automate">
       {(p) => {
         const v = p.version;
         if (!v || version !== String(v.number)) notFound();
