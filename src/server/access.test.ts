@@ -5,14 +5,14 @@ import { PEOPLE, PROCESSES } from './sample-data';
 const person = (id: string) => PEOPLE.find((p) => p.id === id)!;
 const process = (id: string) => PROCESSES.find((p) => p.id === id)!;
 
-const WHO = ['mei-lin', 'raj-kumar', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair'];
+const WHO = ['mei-lin', 'raj-kumar', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair', 'siti-rahman'];
 const TABLE: Record<string, (Role | null)[]> = {
-  onboarding: ['owner', 'verifier', 'approver', 'contributor', 'viewer', null],
-  recruitment: ['verifier', null, 'approver', 'contributor', 'viewer', null],
-  'payroll-changes': ['owner', null, null, null, null, null],
-  'expense-claims': ['viewer', 'viewer', 'approver', 'viewer', 'viewer', 'contributor'],
-  'supplier-onboarding': ['viewer', null, null, null, null, 'contributor'],
-  'disciplinary-cases': [null, null, 'owner', null, null, null],
+  onboarding: ['owner', 'verifier', 'approver', 'contributor', 'viewer', null, 'verifier'],
+  recruitment: ['verifier', null, 'approver', 'contributor', 'viewer', null, null],
+  'payroll-changes': ['owner', null, null, null, null, null, null],
+  'expense-claims': ['viewer', 'viewer', 'approver', 'viewer', 'viewer', 'contributor', 'verifier'],
+  'supplier-onboarding': ['viewer', null, null, null, null, 'contributor', null],
+  'disciplinary-cases': [null, null, 'owner', null, null, null, null],
 };
 
 const cells = Object.entries(TABLE).flatMap(([id, roles]) => roles.map((role, i) => [WHO[i], id, role] as const));

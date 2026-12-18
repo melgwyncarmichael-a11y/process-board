@@ -1,7 +1,11 @@
 import 'server-only';
-import type { AccessLevel, DraftSummary, Role, SourceCounts, VersionSummary } from '@/lib/types';
+import type { AccessLevel, Role, SourceCounts, VersionStatus } from '@/lib/types';
+import type { Due } from '@/lib/when';
 
 // Harbourline Services is made up, and so is everyone and everything in this file.
+
+/** The sample data is frozen at this moment, so "Today" and "10 min ago" always make sense. */
+export const SAMPLE_NOW = new Date('2026-12-18T09:30:00+08:00');
 
 export type Person = { id: string; name: string; job: string; teams: string[] };
 
@@ -16,8 +20,29 @@ export type ProcessRecord = {
   /** laneIds: the teams' steps a verifier, or an owner who does some of the work, may verify. */
   members: { personId: string; role: Role; laneIds?: string[] }[];
   sources: SourceCounts;
-  draft?: DraftSummary;
-  version?: VersionSummary;
+  draft?: { number: number };
+  /** Open questions from the AI, by who should answer them. */
+  questionsFor?: { personId: string; count: number; pushBacks: number; due: Due }[];
+  consentsFor?: { personId: string; source: string; due: Due }[];
+  accessRequests?: { personId: string; role: Role; due: Due }[];
+  steps?: { id: string; name: string; team: string }[];
+  version?: {
+    number: number;
+    status: VersionStatus;
+    verifications: { personId: string; steps: number; at: string }[];
+    waitingOn: { personId: string; steps: number; due: Due }[];
+  };
+};
+
+export type ActivityRecord = {
+  id: string;
+  processId: string;
+  actor: string;
+  text: string;
+  at: string;
+  /** For comments: what was said, and the wording for viewers, who don't see comments or draft steps. */
+  comment?: string;
+  viewerText?: string;
 };
 
 export const PEOPLE: Person[] = [
@@ -51,8 +76,27 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'farah-aziz', role: 'contributor' },
     ],
     sources: { read: 4, onHold: 1 },
-    draft: { number: 3, openQuestions: 0 },
-    version: { number: 1, status: 'in_review', verified: 3, verifiers: 4 },
+    draft: { number: 3 },
+    consentsFor: [{ personId: 'raj-kumar', source: 'the IT ticket export', due: { date: '2026-12-20', by: 'week' } }],
+    steps: [
+      { id: 'offer-signed', name: 'Email HR: offer signed', team: 'Hiring manager' },
+      { id: 'ask-it-laptop', name: 'Ask IT for laptop on WhatsApp', team: 'HR operations' },
+      { id: 'chase-role', name: 'Chase role and approval', team: 'IT' },
+      { id: 'set-up-laptop', name: 'Set up laptop and accounts', team: 'IT' },
+      { id: 'email-salary', name: 'Email salary file to payroll', team: 'HR operations' },
+      { id: 'add-to-payroll', name: 'Add to payroll', team: 'Payroll' },
+      { id: 'plan-first-week', name: 'Plan first week', team: 'Hiring manager' },
+    ],
+    version: {
+      number: 1,
+      status: 'in_review',
+      verifications: [
+        { personId: 'mei-lin', steps: 2, at: '2026-12-17T11:00:00+08:00' },
+        { personId: 'arjun-rao', steps: 2, at: '2026-12-17T16:00:00+08:00' },
+        { personId: 'raj-kumar', steps: 2, at: '2026-12-18T09:20:00+08:00' },
+      ],
+      waitingOn: [{ personId: 'siti-rahman', steps: 1, due: { date: '2026-12-18' } }],
+    },
   },
   {
     id: 'recruitment',
@@ -67,8 +111,13 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'mei-lin', role: 'verifier', laneIds: ['hr-operations'] },
       { personId: 'farah-aziz', role: 'contributor' },
     ],
-    sources: { read: 9, onHold: 0 },
-    draft: { number: 2, openQuestions: 4 },
+    sources: { read: 9, onHold: 1 },
+    draft: { number: 2 },
+    questionsFor: [
+      { personId: 'mei-lin', count: 2, pushBacks: 1, due: { date: '2026-12-19' } },
+      { personId: 'arjun-rao', count: 2, pushBacks: 0, due: { date: '2026-12-19' } },
+    ],
+    consentsFor: [{ personId: 'mei-lin', source: 'your HR–IT chat', due: { date: '2026-12-20', by: 'week' } }],
   },
   {
     id: 'payroll-changes',
@@ -78,6 +127,7 @@ export const PROCESSES: ProcessRecord[] = [
     teams: [],
     viewersSeeEvidence: false,
     members: [{ personId: 'mei-lin', role: 'owner' }],
+    accessRequests: [{ personId: 'priya-nair', role: 'viewer', due: { date: '2026-12-20' } }],
     sources: { read: 2, onHold: 1 },
   },
   {
@@ -88,13 +138,29 @@ export const PROCESSES: ProcessRecord[] = [
     teams: [],
     viewersSeeEvidence: false,
     members: [
-      { personId: 'tan-wei-ling', role: 'owner' },
+      { personId: 'tan-wei-ling', role: 'owner', laneIds: ['finance'] },
+      { personId: 'siti-rahman', role: 'verifier', laneIds: ['payroll'] },
+      { personId: 'arjun-rao', role: 'verifier', laneIds: ['sales'] },
       { personId: 'daniel-ong', role: 'approver' },
       { personId: 'priya-nair', role: 'contributor' },
     ],
     sources: { read: 6, onHold: 0 },
-    draft: { number: 4, openQuestions: 0 },
-    version: { number: 2, status: 'approved', verified: 3, verifiers: 3 },
+    draft: { number: 4 },
+    steps: [
+      { id: 'submit-receipts', name: 'Submit receipts', team: 'Sales' },
+      { id: 'check-policy', name: 'Check against policy', team: 'Finance' },
+      { id: 'pay-claim', name: 'Pay the claim', team: 'Payroll' },
+    ],
+    version: {
+      number: 2,
+      status: 'approved',
+      verifications: [
+        { personId: 'tan-wei-ling', steps: 1, at: '2026-12-10T10:00:00+08:00' },
+        { personId: 'siti-rahman', steps: 1, at: '2026-12-10T15:00:00+08:00' },
+        { personId: 'arjun-rao', steps: 1, at: '2026-12-11T09:00:00+08:00' },
+      ],
+      waitingOn: [],
+    },
   },
   {
     id: 'supplier-onboarding',
@@ -109,7 +175,11 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'mei-lin', role: 'viewer' },
     ],
     sources: { read: 3, onHold: 0 },
-    draft: { number: 1, openQuestions: 2 },
+    draft: { number: 1 },
+    questionsFor: [
+      { personId: 'priya-nair', count: 1, pushBacks: 0, due: { date: '2026-12-19' } },
+      { personId: 'omar-hassan', count: 1, pushBacks: 0, due: { date: '2026-12-19' } },
+    ],
   },
   {
     id: 'disciplinary-cases',
@@ -119,11 +189,64 @@ export const PROCESSES: ProcessRecord[] = [
     teams: [],
     viewersSeeEvidence: false,
     members: [
-      { personId: 'daniel-ong', role: 'owner' },
+      { personId: 'daniel-ong', role: 'owner', laneIds: ['hr'] },
       { personId: 'grace-lim', role: 'approver' },
     ],
     sources: { read: 2, onHold: 0 },
-    draft: { number: 2, openQuestions: 0 },
-    version: { number: 1, status: 'approved', verified: 2, verifiers: 2 },
+    draft: { number: 2 },
+    version: {
+      number: 1,
+      status: 'approved',
+      verifications: [{ personId: 'daniel-ong', steps: 1, at: '2026-12-02T10:00:00+08:00' }],
+      waitingOn: [],
+    },
+  },
+];
+
+/** Newest first. */
+export const ACTIVITY: ActivityRecord[] = [
+  {
+    id: 'a1',
+    processId: 'onboarding',
+    actor: 'Raj Kumar',
+    text: 'verified 2 IT steps in Onboarding',
+    at: '2026-12-18T09:20:00+08:00',
+  },
+  {
+    id: 'a2',
+    processId: 'recruitment',
+    actor: 'The AI',
+    text: 'drafted Recruitment draft 2 from 9 sources',
+    at: '2026-12-18T08:30:00+08:00',
+  },
+  {
+    id: 'a3',
+    processId: 'onboarding',
+    actor: 'Arjun Rao',
+    text: 'commented on "Plan first week" in Onboarding',
+    viewerText: 'commented on a step in Onboarding',
+    comment: 'We also send a welcome pack',
+    at: '2026-12-18T06:30:00+08:00',
+  },
+  {
+    id: 'a4',
+    processId: 'disciplinary-cases',
+    actor: 'Grace Lim',
+    text: 'approved Disciplinary cases version 1',
+    at: '2026-12-17T15:00:00+08:00',
+  },
+  {
+    id: 'a5',
+    processId: 'onboarding',
+    actor: 'Daniel Ong',
+    text: 'was added as approver for Onboarding',
+    at: '2026-12-17T10:00:00+08:00',
+  },
+  {
+    id: 'a6',
+    processId: 'expense-claims',
+    actor: 'Daniel Ong',
+    text: 'approved Expense claims version 2',
+    at: '2026-12-12T10:00:00+08:00',
   },
 ];

@@ -44,7 +44,7 @@ export function capabilitiesFor(record: ProcessRecord, person: Person): Capabili
 
 /** What this person's browser may receive. Without a role, that is only the name. */
 export function summaryFor(record: ProcessRecord, person: Person): ProcessSummary {
-  const { id, name, area, level, sources, draft, version } = record;
+  const { id, name, area, level, sources, draft, questionsFor = [], version } = record;
   const role = roleFor(record, person);
   if (!role) return { access: 'none', id, name };
   return {
@@ -58,7 +58,12 @@ export function summaryFor(record: ProcessRecord, person: Person): ProcessSummar
     role,
     can: capabilitiesFor(record, person),
     sources,
-    draft,
-    version,
+    draft: draft && { number: draft.number, openQuestions: questionsFor.reduce((sum, q) => sum + q.count, 0) },
+    version: version && {
+      number: version.number,
+      status: version.status,
+      verified: version.verifications.length,
+      verifiers: version.verifications.length + version.waitingOn.length,
+    },
   };
 }

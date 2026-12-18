@@ -1,0 +1,28 @@
+/** `by: 'week'` means any time up to that date. */
+export type Due = { date: string; by?: 'week' };
+
+const ZONE = 'Asia/Singapore';
+const DAY = 86_400_000;
+
+/** The calendar day in Singapore, as a number of days, so days can be compared. */
+const dayNumber = (d: Date) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: ZONE }).format(d)) / DAY;
+const shortDate = (d: Date) =>
+  new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, day: 'numeric', month: 'short' }).format(d);
+
+export function dueLabel(due: Due, now: Date): string {
+  const date = new Date(`${due.date}T12:00:00+08:00`);
+  const days = dayNumber(date) - dayNumber(now);
+  if (days < 0) return 'Overdue';
+  if (due.by === 'week') return 'This week';
+  if (days === 0) return 'Today';
+  return days === 1 ? 'Tomorrow' : shortDate(date);
+}
+
+export function agoLabel(at: string, now: Date): string {
+  const then = new Date(at);
+  const days = dayNumber(now) - dayNumber(then);
+  if (days === 1) return 'Yesterday';
+  if (days > 1) return shortDate(then);
+  const minutes = Math.max(1, Math.floor((now.getTime() - then.getTime()) / 60_000));
+  return minutes < 60 ? `${minutes} min ago` : `${Math.floor(minutes / 60)} h ago`;
+}

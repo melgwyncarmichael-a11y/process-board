@@ -5,7 +5,15 @@ import { PEOPLE, PROCESSES, type Person } from './sample-data';
 
 export const PERSON_COOKIE = 'demo_person';
 
-const SWITCHABLE = ['mei-lin', 'raj-kumar', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair'];
+const SWITCHABLE = [
+  'mei-lin',
+  'raj-kumar',
+  'siti-rahman',
+  'daniel-ong',
+  'farah-aziz',
+  'ben-carter',
+  'priya-nair',
+];
 
 /** The role switcher is for development. A production build needs DEMO_ROLES=1 to turn it on. */
 export function demoRolesEnabled(): boolean {

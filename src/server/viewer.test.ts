@@ -12,7 +12,8 @@ afterEach(() => vi.unstubAllEnvs());
 test.each([
   [undefined, 'Mei Lin'],
   ['nope', 'Mei Lin'],
-  ['siti-rahman', 'Mei Lin'],
+  ['arjun-rao', 'Mei Lin'],
+  ['siti-rahman', 'Siti Rahman'],
   ['raj-kumar', 'Raj Kumar'],
 ])('cookie %s is %s', async (value, name) => {
   jar.value = value;
@@ -30,10 +31,11 @@ test.each([
   expect((await getViewer()).name).toBe(name);
 });
 
-test('offers six people, labelled by their role on Onboarding', () => {
+test('offers seven people, labelled by their role on Onboarding', () => {
   expect(demoPeople().map(({ person, role }) => `${person.name}, ${role}`)).toEqual([
     'Mei Lin, owner',
     'Raj Kumar, verifier',
+    'Siti Rahman, verifier',
     'Daniel Ong, approver',
     'Farah Aziz, contributor',
     'Ben Carter, viewer',
