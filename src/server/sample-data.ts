@@ -7,6 +7,16 @@ import type { Due } from '@/lib/when';
 /** The sample data is frozen at this moment, so "Today" and "10 min ago" always make sense. */
 export const SAMPLE_NOW = new Date('2026-12-18T09:30:00+08:00');
 
+export const COMPANY = 'Harbourline Services';
+
+/** planned: how many processes the company means to map, whether or not they exist here yet. */
+export const AREAS = [
+  { name: 'Hire to retire', planned: 5 },
+  { name: 'Order to cash', planned: 5 },
+  { name: 'Procure to pay', planned: 5 },
+  { name: 'Record to report', planned: 4 },
+];
+
 export type Person = { id: string; name: string; job: string; teams: string[] };
 
 export type ProcessRecord = {

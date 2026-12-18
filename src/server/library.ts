@@ -10,7 +10,7 @@ import { searchableSteps } from './search';
 
 const REVIEW_TASKS = ['verify', 'approve', 'answer'];
 
-function stageOf({ draft, version }: GrantedProcess): Stage {
+export function stageOf({ draft, version }: GrantedProcess): Stage {
   if (version?.status === 'approved') return { kind: 'approved', label: `Approved · v${version.number}` };
   if (version) return { kind: 'verify', label: `Verify · v${version.number}` };
   return draft ? { kind: 'draft', label: `Draft ${draft.number}` } : { kind: 'sources', label: 'Sources' };

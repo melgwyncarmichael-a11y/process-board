@@ -1,9 +1,11 @@
 import 'server-only';
+import type { Areas } from '@/lib/areas';
 import type { HomeData } from '@/lib/home';
 import type { Library } from '@/lib/library';
 import type { SearchResults } from '@/lib/search';
 import type { ProcessSummary } from '@/lib/types';
 import { summaryFor } from './access';
+import { areasFor } from './areas';
 import { homeFor } from './home';
 import { libraryFor } from './library';
 import { PROCESSES } from './sample-data';
@@ -20,6 +22,8 @@ export interface Api {
   search(query: string): Promise<SearchResults>;
   /** Every process the signed-in person may know about. Unknown filters are ignored. */
   getLibrary(raw: { show?: string; area?: string; q?: string }): Promise<Library>;
+  /** Process areas, with the processes the signed-in person can open. */
+  getAreas(): Promise<Areas>;
 }
 
 export const api: Api = {
@@ -35,5 +39,8 @@ export const api: Api = {
   },
   async getLibrary(raw) {
     return libraryFor(await getViewer(), raw);
+  },
+  async getAreas() {
+    return areasFor(await getViewer());
   },
 };
