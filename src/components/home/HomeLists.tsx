@@ -8,7 +8,7 @@ import { TaskTable } from './TaskTable';
 export function HomeLists({ home }: { home: HomeData }) {
   return (
     <div className={styles.columns}>
-      <section className={styles.section} aria-labelledby="tasks-heading">
+      <section className={styles.section}>
         <h2 id="tasks-heading">Your tasks</h2>
         {home.tasks.length > 0 ? <TaskTable tasks={home.tasks} /> : <p>Nothing needs you right now.</p>}
       </section>
