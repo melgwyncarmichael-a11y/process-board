@@ -1,5 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { fetchAs } from './fetch-as';
 
 const BASE = 'http://localhost:3100';
 const as = (context: BrowserContext, id: string) =>
@@ -43,22 +44,19 @@ for (const [id, name, summary, tasks] of [
   });
 }
 
-test('Home and search never hint at a process someone cannot see', async ({ request }) => {
-  const get = async (path: string, person: string, extra: Record<string, string> = {}) =>
-    (await request.get(path, { headers: { Cookie: `demo_person=${person}`, ...extra } })).text();
-
-  const requests: Record<string, string>[] = [{}, { RSC: '1' }];
-  for (const path of ['/', '/?q=disciplinary', '/?q=grace', '/?q=daniel']) {
-    for (const extra of requests) {
-      const body = await get(path, 'mei-lin', extra);
-      expect(body).toContain('Mei Lin');
-      expect(body, path).not.toContain('Disciplinary cases');
-      expect(body, path).not.toContain('Grace Lim');
+test('Home and search never hint at a process someone cannot see', async ({ context }) => {
+  for (const kind of ['html', 'data'] as const) {
+    for (const path of ['/', '/?q=disciplinary', '/?q=grace', '/?q=daniel']) {
+      for (const id of ['mei-lin', 'priya-nair'] as const) {
+        const { body } = await fetchAs(context, id, path, kind);
+        expect(body, path).not.toContain('Disciplinary cases');
+        expect(body, path).not.toContain('Grace Lim');
+      }
     }
+    // The owner does get them, so the checks above can fail.
+    expect((await fetchAs(context, 'daniel-ong', '/', kind)).body).toContain('Grace Lim');
+    expect((await fetchAs(context, 'daniel-ong', '/?q=disciplinary', kind)).body).toContain('Disciplinary cases');
   }
-  // The owner does get them, so the checks above can fail.
-  expect(await get('/', 'daniel-ong')).toContain('Grace Lim');
-  expect(await get('/?q=disciplinary', 'daniel-ong')).toContain('Disciplinary cases');
 });
 
 test('search works from the keyboard', async ({ page }) => {

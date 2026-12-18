@@ -1,4 +1,5 @@
 import { type Page, expect, test } from '@playwright/test';
+import { fetchAs } from './fetch-as';
 import { PLAIN_PORT } from '../playwright.config';
 
 const SUB_PAGES = ['', '/access', '/sources', '/draft', '/verify', '/v/1/automate'];
@@ -58,16 +59,11 @@ test("going back never shows the last person's page", async ({ page }) => {
   }
 });
 
-for (const person of ['mei-lin', 'priya-nair']) {
+for (const person of ['mei-lin', 'priya-nair'] as const) {
   for (const sub of SUB_PAGES) {
-    test(`${person} gets only the name from /p/disciplinary-cases${sub}`, async ({ request }) => {
-      // The page itself, and the payload Next.js fetches when you click a link.
-      const requests: Record<string, string>[] = [{}, { RSC: '1' }];
-      for (const extra of requests) {
-        const response = await request.get(`/p/disciplinary-cases${sub}`, {
-          headers: { Cookie: `demo_person=${person}`, ...extra },
-        });
-        const body = await response.text();
+    test(`${person} gets only the name from /p/disciplinary-cases${sub}`, async ({ context }) => {
+      for (const kind of ['html', 'data'] as const) {
+        const { response, body } = await fetchAs(context, person, `/p/disciplinary-cases${sub}`, kind);
         expect(body).toContain('Disciplinary cases');
         for (const secret of SECRETS) expect(body).not.toContain(secret);
         expect(response.headers()['cache-control']).toContain('no-store');
