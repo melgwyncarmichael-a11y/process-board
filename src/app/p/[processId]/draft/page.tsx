@@ -1,5 +1,11 @@
 import { PageHeading } from '@/components/PageHeading';
 import { ProcessFrame } from '@/components/process/ProcessFrame';
+import { processMetadata } from '@/lib/process-title';
+
+export async function generateMetadata({ params }: PageProps<'/p/[processId]/draft'>) {
+  const { processId } = await params;
+  return processMetadata(processId, 'Draft');
+}
 
 export default async function DraftPage({ params }: PageProps<'/p/[processId]/draft'>) {
   const { processId } = await params;

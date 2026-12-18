@@ -37,7 +37,7 @@ export function processSteps(p: GrantedProcess): StepItem[] {
     {
       id: 'verify',
       title: '3 Verify',
-      status: version ? `${version.verified} of ${version.verifiers} people done` : 'Teams check their steps',
+      status: version ? `${version.verified} of ${version.verifiers} people done` : 'Teams verify their steps',
       // Once a version is sent, verifying happens on the process page.
       href: version ? base : `${base}/verify`,
     },

@@ -29,7 +29,7 @@ test('before there is a draft', async () => {
   expect(steps.map((s) => s.status)).toEqual([
     '2 read, 1 on hold',
     'AI maps and asks',
-    'Teams check their steps',
+    'Teams verify their steps',
     'Approver not chosen',
     'Opens after approval',
   ]);

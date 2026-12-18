@@ -1,4 +1,7 @@
 import Link from 'next/link';
+import { NOT_FOUND_TITLE } from '@/lib/process-title';
+
+export const metadata = { title: NOT_FOUND_TITLE };
 
 export default function NotFound() {
   return (

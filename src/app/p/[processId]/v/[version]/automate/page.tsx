@@ -3,6 +3,12 @@ import { notFound } from 'next/navigation';
 import { PageHeading } from '@/components/PageHeading';
 import { ProcessFrame } from '@/components/process/ProcessFrame';
 import { canOpenAutomate } from '@/lib/process-summary';
+import { processMetadata } from '@/lib/process-title';
+
+export async function generateMetadata({ params }: PageProps<'/p/[processId]/v/[version]/automate'>) {
+  const { processId, version } = await params;
+  return processMetadata(processId, 'Automate', version);
+}
 
 export default async function AutomatePage({ params }: PageProps<'/p/[processId]/v/[version]/automate'>) {
   const { processId, version } = await params;

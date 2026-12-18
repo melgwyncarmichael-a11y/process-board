@@ -25,6 +25,7 @@
   min-height: 44px;
   padding-top: 8px;
   color: var(--ink);
+  overflow-wrap: anywhere;
   text-decoration: none;
 }
 

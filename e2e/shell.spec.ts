@@ -110,3 +110,42 @@ test('step titles line up, including the current one', async ({ page }) => {
     .evaluateAll((items) => items.map((li) => li.querySelector('span')!.getBoundingClientRect().top));
   expect(new Set(tops).size).toBe(1);
 });
+
+for (const [path, title] of [
+  ['/', 'Process board'],
+  ['/processes', 'Processes · Process board'],
+  ['/p/onboarding', 'Onboarding · Process board'],
+  ['/p/onboarding/access', 'Access · Onboarding · Process board'],
+  ['/p/onboarding/sources', 'Sources · Onboarding · Process board'],
+  ['/p/onboarding/draft', 'Draft · Onboarding · Process board'],
+  ['/p/onboarding/verify', 'Verify · Onboarding · Process board'],
+  ['/p/onboarding/v/1/automate', 'Automate · Onboarding · Process board'],
+  ['/p/disciplinary-cases', 'Disciplinary cases · Process board'],
+  ['/p/disciplinary-cases/draft', 'Disciplinary cases · Process board'],
+  ['/p/disciplinary-cases/v/9/automate', 'Disciplinary cases · Process board'],
+  ['/p/nope/draft', 'Page not found · Process board'],
+  ['/p/onboarding/v/99/automate', 'Page not found · Process board'],
+  ['/nowhere', 'Page not found · Process board'],
+]) {
+  test(`${path} has its own tab title`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page).toHaveTitle(title);
+  });
+}
+
+test('long names wrap inside buttons and steps', async ({ page }) => {
+  await page.goto('/p/onboarding/v/1/automate');
+  await page.evaluate((text) => {
+    document.querySelector('main a.btn')!.textContent = text;
+    document.querySelectorAll('ol li span:nth-child(2)')[3].textContent = text;
+  }, 'x'.repeat(80));
+  for (const width of [400, 800]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await overflow(page)).toBeLessThanOrEqual(0);
+    const spill = await page
+      .getByRole('list', { name: 'Process steps' })
+      .getByRole('listitem')
+      .evaluateAll((items) => items.some((li) => li.scrollWidth > li.clientWidth));
+    expect(spill).toBe(false);
+  }
+});
