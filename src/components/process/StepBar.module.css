@@ -45,6 +45,11 @@ a.step:hover .title {
   font-size: 13px;
 }
 
+/* The current bar is 4px thicker, so its text starts 4px sooner to stay in line. */
+.item[data-state='current'] .step {
+  padding-top: 4px;
+}
+
 @media (max-width: 760px) {
   .bar {
     grid-template-columns: 1fr;
