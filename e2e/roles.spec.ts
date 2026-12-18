@@ -15,6 +15,7 @@ test('each person sees Onboarding in their own role', async ({ page }) => {
   await page.goto('/p/onboarding');
   for (const [label, role] of [
     ['Raj Kumar, verifier', 'Verifier'],
+    ['Siti Rahman, verifier', 'Verifier'],
     ['Daniel Ong, approver', 'Approver'],
     ['Farah Aziz, contributor', 'Contributor'],
     ['Ben Carter, viewer', 'Viewer'],
@@ -46,7 +47,7 @@ test("going back never shows the last person's page", async ({ page }) => {
   await page.getByRole('link', { name: /1 Sources/ }).click();
   await expect(page.getByRole('heading', { name: 'What happens today?' })).toBeVisible();
   await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Home' }).click();
-  await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Good morning, Daniel' })).toBeVisible();
   await viewAs(page, 'Mei Lin, owner');
 
   for (const move of [() => page.goBack(), () => page.goBack(), () => page.goForward()]) {

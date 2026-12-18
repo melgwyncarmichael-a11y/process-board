@@ -2,7 +2,7 @@ import AxeBuilder from '@axe-core/playwright';
 import { type Page, expect, test } from '@playwright/test';
 
 const ROUTES: [path: string, heading: string][] = [
-  ['/', 'Home'],
+  ['/', 'Good morning, Mei'],
   ['/processes', 'Processes'],
   ['/areas', 'Process areas'],
   ['/sources', 'Sources library'],

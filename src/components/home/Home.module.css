@@ -164,6 +164,56 @@
   font-weight: 600;
 }
 
+/* Two classes, to win over ".list li". */
+.list .roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 20px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list .roles li {
+  border: 0;
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.searchRow {
+  display: flex;
+  gap: 8px;
+}
+
+.input {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+
+.wrap {
+  overflow-wrap: anywhere;
+}
+
 @media (max-width: 760px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
