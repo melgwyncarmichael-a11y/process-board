@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ICONS, ICON_SIZE } from '@/components/icons';
 import { type Library, SHOW, type Show, libraryHref } from '@/lib/library';
 import { MAX_QUERY } from '@/lib/search';
 import styles from './Library.module.css';
@@ -34,7 +35,10 @@ export function FilterBar({ library: { filters, areas, counts } }: { library: Li
       <form role="search" action="/processes" className={styles.form} key={libraryHref(filters, {})}>
         {filters.show !== 'all' && <input type="hidden" name="show" value={filters.show} />}
         <div className={`${styles.field} ${styles.wide}`}>
-          <label htmlFor="library-search">Process, step or owner</label>
+          <label htmlFor="library-search" className={styles.searchLabel}>
+            <ICONS.search size={ICON_SIZE.label} />
+            Process, step or owner
+          </label>
           <input id="library-search" type="search" name="q" defaultValue={filters.query} maxLength={MAX_QUERY} />
         </div>
         <div className={styles.field}>

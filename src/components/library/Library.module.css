@@ -35,6 +35,12 @@
   font-weight: 600;
 }
 
+.searchLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 .wide {
   flex: 2 1 280px;
 }

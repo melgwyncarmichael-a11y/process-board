@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { ICONS, ICON_SIZE } from '@/components/icons';
 import table from '@/components/Table.module.css';
 import type { Library, LibraryRow } from '@/lib/library';
 import { roleName } from '@/lib/role-name';
@@ -8,10 +9,7 @@ import { StageChip } from './StageChip';
 function Restricted() {
   return (
     <span className={styles.restricted}>
-      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-        <rect x="5" y="11" width="14" height="10" />
-        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-      </svg>
+      <ICONS.restricted size={ICON_SIZE.chip} />
       Restricted
     </span>
   );
@@ -32,6 +30,7 @@ function Row({ row }: { row: LibraryRow }) {
         <td>{row.level === 'restricted' ? <Restricted /> : roleName(row.level)}</td>
         <td>
           <Link href={`/p/${row.id}`} className={`btn ${styles.request}`} aria-label={`Request access to ${row.name}`}>
+            <ICONS.accessRequest size={ICON_SIZE.button} />
             Request access
           </Link>
         </td>

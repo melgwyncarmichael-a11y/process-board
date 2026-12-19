@@ -37,6 +37,11 @@ a {
   color: inherit;
 }
 
+/* Icons keep their size when the words beside them wrap. */
+svg {
+  flex: none;
+}
+
 :focus-visible {
   outline: 3px solid var(--focus, var(--ink));
   outline-offset: 2px;
@@ -46,6 +51,7 @@ a {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 8px;
   max-width: 100%;
   min-height: 44px;
   padding: 8px 16px;

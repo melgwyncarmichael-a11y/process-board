@@ -31,6 +31,14 @@ for (const [path, heading] of ROUTES) {
   test(`${path} opens, is accessible and fits every width`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1, name: heading, exact: true })).toBeVisible();
+    // An icon never stands alone: it's hidden from screen readers, with a word beside it.
+    const bare = await page
+      .locator('svg')
+      .evaluateAll(
+        (all) =>
+          all.filter((s) => s.getAttribute('aria-hidden') !== 'true' || !s.parentElement!.textContent!.trim()).length,
+      );
+    expect(bare).toBe(0);
     for (const width of WIDTHS) {
       await page.setViewportSize({ width, height: 900 });
       expect(await overflow(page), `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);

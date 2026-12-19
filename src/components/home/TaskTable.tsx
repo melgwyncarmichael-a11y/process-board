@@ -1,15 +1,27 @@
+import type { LucideIcon } from 'lucide-react';
 import Link from 'next/link';
+import { ICONS, ICON_SIZE } from '@/components/icons';
 import table from '@/components/Table.module.css';
 import type { Task, TaskKind } from '@/lib/home';
 import styles from './Home.module.css';
 
-const KIND: Record<TaskKind, string> = {
-  verify: 'Verify',
-  approve: 'Approve',
-  answer: 'Answer',
-  access_request: 'Access request',
-  consent: 'Consent',
+const KIND: Record<TaskKind, { word: string; Icon: LucideIcon }> = {
+  verify: { word: 'Verify', Icon: ICONS.verify },
+  approve: { word: 'Approve', Icon: ICONS.approve },
+  answer: { word: 'Answer', Icon: ICONS.answer },
+  access_request: { word: 'Access request', Icon: ICONS.accessRequest },
+  consent: { word: 'Consent', Icon: ICONS.consent },
 };
+
+function KindTag({ kind }: { kind: TaskKind }) {
+  const { word, Icon } = KIND[kind];
+  return (
+    <span className={table.chip}>
+      <Icon size={ICON_SIZE.chip} />
+      {word}
+    </span>
+  );
+}
 
 export function TaskTable({ tasks }: { tasks: Task[] }) {
   return (
@@ -28,7 +40,7 @@ export function TaskTable({ tasks }: { tasks: Task[] }) {
           {tasks.map((task) => (
             <tr key={task.id}>
               <td>
-                <span className={table.chip}>{KIND[task.kind]}</span>
+                <KindTag kind={task.kind} />
               </td>
               <td>
                 <b>{task.title}</b>

@@ -183,6 +183,12 @@
   overflow-wrap: anywhere;
 }
 
+.searchLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
 @media (max-width: 760px) {
   .tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));

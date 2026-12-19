@@ -2,11 +2,11 @@ import { NAV, activeHref } from './nav';
 
 test('lists the five sections in order', () => {
   expect(NAV).toEqual([
-    { label: 'Home', href: '/' },
-    { label: 'Processes', href: '/processes' },
-    { label: 'Process areas', href: '/areas' },
-    { label: 'Sources library', href: '/sources' },
-    { label: 'Settings and access', href: '/settings' },
+    { label: 'Home', href: '/', icon: 'home' },
+    { label: 'Processes', href: '/processes', icon: 'processes' },
+    { label: 'Process areas', href: '/areas', icon: 'areas' },
+    { label: 'Sources library', href: '/sources', icon: 'sources' },
+    { label: 'Settings and access', href: '/settings', icon: 'settings' },
   ]);
 });
 
