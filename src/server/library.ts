@@ -59,8 +59,12 @@ function entryFor(record: ProcessRecord, person: Person): Entry {
 }
 
 /** The library for one person. Filtering sees only finished entries, so it can't reveal anything hidden. */
-export function libraryFor(person: Person, raw: { show?: string; area?: string; q?: string }): Library {
-  const entries = PROCESSES.map((record) => entryFor(record, person)).sort(
+export function libraryFor(
+  person: Person,
+  raw: { show?: string; area?: string; q?: string },
+  records = PROCESSES,
+): Library {
+  const entries = records.map((record) => entryFor(record, person)).sort(
     // Newest first, then name-only rows (which have no date) from A to Z.
     (a, b) => b.updatedAt.localeCompare(a.updatedAt) || a.row.name.localeCompare(b.row.name),
   );

@@ -5,7 +5,8 @@ import type { Due } from '@/lib/when';
 // Harbourline Services is made up, and so is everyone and everything in this file.
 
 /** The sample data is frozen at this moment, so "Today" and "10 min ago" always make sense. */
-export const SAMPLE_NOW = new Date('2026-12-18T09:30:00+08:00');
+export const SAMPLE_NOW_TEXT = '2026-12-18T09:30:00+08:00';
+export const SAMPLE_NOW = new Date(SAMPLE_NOW_TEXT);
 
 export const COMPANY = 'Harbourline Services';
 

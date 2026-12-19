@@ -2,6 +2,7 @@ import { api } from './api';
 import { PEOPLE } from './sample-data';
 import { getViewer } from './viewer';
 
+vi.mock('next/headers', () => ({ cookies: async () => new Map() }));
 vi.mock('./viewer', () => ({ getViewer: vi.fn() }));
 const as = (id: string) => vi.mocked(getViewer).mockResolvedValue(PEOPLE.find((p) => p.id === id)!);
 

@@ -10,12 +10,12 @@ export function searchableSteps(record: ProcessRecord, role: Role) {
 }
 
 /** Searches only processes this person can see, and people named on them. */
-export function searchFor(person: Person, rawQuery: string): SearchResults {
+export function searchFor(person: Person, rawQuery: string, records = PROCESSES): SearchResults {
   const query = rawQuery.trim().slice(0, MAX_QUERY);
   if (query.length < MIN_QUERY) return { query, processes: [], steps: [], people: [] };
 
   const matches = (text: string) => text.toLowerCase().includes(query.toLowerCase());
-  const visible = PROCESSES.flatMap((record) => {
+  const visible = records.flatMap((record) => {
     const role = roleFor(record, person);
     return role ? [{ record, role }] : [];
   });

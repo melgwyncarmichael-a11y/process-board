@@ -48,7 +48,8 @@ export function areasFor(person: Person, records = PROCESSES): Areas {
         const n = inStage(here, kind);
         return n > 0 ? [label(n)] : [];
       });
-      return { name, planned, open: here.length, status: stages.join(', ') || 'Nothing you can open yet' };
+      // Counts only what this person can open, so going over the plan hints at nothing.
+      return { name, planned: Math.max(planned, here.length), open: here.length, status: stages.join(', ') || 'Nothing you can open yet' };
     }),
     rows,
     tasks: homeFor(person, records).tasks,

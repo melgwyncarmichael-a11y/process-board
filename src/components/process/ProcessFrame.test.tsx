@@ -2,6 +2,7 @@ import { render, screen } from '@testing-library/react';
 import { PEOPLE } from '@/server/sample-data';
 import { ProcessFrame } from './ProcessFrame';
 
+vi.mock('next/headers', () => ({ cookies: async () => new Map() }));
 vi.mock('@/server/viewer', () => ({ getViewer: async () => PEOPLE[0] }));
 
 test('without access, shows only the name and how to ask', async () => {
