@@ -4,6 +4,7 @@ import { HomeLists } from '@/components/home/HomeLists';
 import { SearchForm } from '@/components/home/SearchForm';
 import { SearchResults } from '@/components/home/SearchResults';
 import { Tiles } from '@/components/home/Tiles';
+import { NewProcessLink } from '@/components/new-process/NewProcessLink';
 import { api } from '@/server/api';
 import { getViewer } from '@/server/viewer';
 
@@ -31,7 +32,7 @@ export default async function HomePage({ searchParams }: PageProps<'/'>) {
   return (
     <>
       <SearchForm />
-      <PageHeading title={`Good morning, ${viewer.name.split(' ')[0]}`}>
+      <PageHeading title={`Good morning, ${viewer.name.split(' ')[0]}`} action={<NewProcessLink />}>
         <p>{home.summary}</p>
       </PageHeading>
       <Tiles tiles={home.tiles} />

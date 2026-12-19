@@ -1,0 +1,135 @@
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: flex-start;
+}
+
+.form {
+  flex: 3 1 480px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.field > label,
+.levels > legend {
+  font-weight: 700;
+}
+
+.hint {
+  color: var(--mute);
+  font-size: 14px;
+}
+
+.problem {
+  color: var(--signal-text);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.field input,
+.field select {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.field [aria-invalid='true'] {
+  border-color: var(--signal-text);
+}
+
+.levels,
+.teams {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.levels > legend {
+  margin-bottom: 8px;
+  padding: 0;
+}
+
+.level {
+  display: flex;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 12px 14px;
+  border: 2px solid var(--line);
+}
+
+.level:has(> input:checked) {
+  border-color: var(--ink);
+}
+
+.level > div {
+  min-width: 0;
+}
+
+.level > div > label {
+  display: flex;
+  flex-direction: column;
+}
+
+.level input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.teams {
+  display: none;
+  margin-top: 8px;
+}
+
+.level:has(> input:checked) .teams {
+  display: block;
+}
+
+.teams label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-right: 20px;
+}
+
+.teams input {
+  margin: 0;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.next {
+  flex: 2 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+  padding-top: 16px;
+  border-top: 10px solid var(--ink);
+}
+
+.next h2 {
+  font-size: 24px;
+}

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { PageHeading } from '@/components/PageHeading';
+import { NewProcessLink } from '@/components/new-process/NewProcessLink';
 import type { Areas } from '@/lib/areas';
 import { AreaCards } from './AreaCards';
 import { AreaTable } from './AreaTable';
@@ -18,7 +19,7 @@ export function AreasView({ data: { company, summary, cards, rows, tasks } }: { 
   }
   return (
     <>
-      <PageHeading title={company}>
+      <PageHeading title={company} action={<NewProcessLink />}>
         <p>{summary}</p>
       </PageHeading>
       <div className={styles.columns}>

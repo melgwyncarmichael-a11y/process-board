@@ -137,28 +137,6 @@ a.card:hover .areaName,
   border: 2px solid var(--ink);
 }
 
-.steps {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.steps li {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 16px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-
-.steps b {
-  flex: 0 0 110px;
-}
-
-.steps span {
-  flex: 1 1 260px;
-}
-
 @media (max-width: 1280px) {
   .cards {
     grid-template-columns: repeat(2, minmax(0, 1fr));

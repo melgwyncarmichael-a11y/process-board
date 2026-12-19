@@ -33,6 +33,7 @@ test('the table shows each process, with a dash when there is no draft', () => {
   expect(cells.map((c) => c.textContent)).toEqual(['Hire to retire', 'Sources', '3', '–No draft yet', 'Mei Lin']);
   expect(within(cells[3]).getByText('–')).toHaveAttribute('aria-hidden', 'true');
   expect(table.getByRole('link', { name: 'Recruitment' })).toHaveAttribute('href', '/p/recruitment');
+  expect(screen.getByRole('link', { name: 'Map a new process' })).toHaveAttribute('href', '/processes/new');
   expect(screen.getByRole('link', { name: 'All processes' })).toHaveAttribute('href', '/processes');
 });
 
@@ -66,5 +67,5 @@ test('with nothing to open, explains the five steps instead', () => {
     '5 Automate',
   ]);
   expect(screen.queryByRole('table')).not.toBeInTheDocument();
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Map your first process' })).toHaveAttribute('href', '/processes/new');
 });
