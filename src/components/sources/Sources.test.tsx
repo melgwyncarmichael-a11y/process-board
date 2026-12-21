@@ -16,6 +16,11 @@ vi.mock('@/server/source-actions', () => ({
   removeSource: vi.fn(),
 }));
 
+vi.mock('@/server/company-actions', () => ({
+  addCompany: vi.fn(async () => ({ values: { name: '', does: '' }, errors: {}, added: 'Clean Co' })),
+  removeCompany: vi.fn(),
+}));
+
 const person = (id: string) => PEOPLE.find((p) => p.id === id)!;
 const seenBy = (id: string, process = 'onboarding'): View =>
   sourcesFor(PROCESSES.find((p) => p.id === process)!, person(id))!;
@@ -242,4 +247,28 @@ test('removing asks first, and says when a draft used it', () => {
   render(<RemoveSource processId="onboarding" source={unused} />);
   expect(screen.queryByText(/already used/)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Remove it' })).toBeInTheDocument();
+});
+
+test('outside companies: the owner can add and remove them', async () => {
+  page('mei-lin');
+  const aside = within(screen.getByRole('region', { name: 'Outside companies' }));
+  expect(aside.getByRole('listitem')).toHaveTextContent('TechSupply Delivers laptops');
+  expect(aside.getByRole('button', { name: 'Remove TechSupply' })).toBeInTheDocument();
+  const name = aside.getByRole('textbox', { name: 'Company name' });
+  await userEvent.type(name, 'Clean Co');
+  await userEvent.type(aside.getByRole('textbox', { name: 'What do they do?' }), 'Prepares the desk');
+  await userEvent.click(aside.getByRole('button', { name: 'Add company' }));
+  expect(await aside.findByText('Added Clean Co.')).toBeInTheDocument();
+  expect(name).toHaveValue('');
+  expect(name).toHaveFocus();
+});
+
+test('outside companies: a verifier can only read them, and a viewer is not told', () => {
+  const { unmount } = page('raj-kumar');
+  const aside = within(screen.getByRole('region', { name: 'Outside companies' }));
+  expect(aside.getByText('TechSupply')).toBeInTheDocument();
+  expect(aside.queryByRole('button')).not.toBeInTheDocument();
+  unmount();
+  page('ben-carter');
+  expect(screen.queryByText('Outside companies')).not.toBeInTheDocument();
 });

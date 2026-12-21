@@ -20,6 +20,11 @@ function Row({ row, base }: { row: SourceRow; base: string }) {
     <tr>
       <th scope="row" className={styles.name}>
         {row.name} <span className={`${form.hint} ${styles.line}`}>{row.size}</span>
+        {row.canRemove && (
+          <Link href={`${base}/${row.id}/remove`} className={styles.link}>
+            Remove{' '}<span className="visually-hidden">{row.name}</span>
+          </Link>
+        )}
       </th>
       <td>
         <span className={styles.kind}>
@@ -52,13 +57,6 @@ function Row({ row, base }: { row: SourceRow; base: string }) {
           </>
         )}
       </td>
-      <td>
-        {row.canRemove && (
-          <Link href={`${base}/${row.id}/remove`} className={styles.link}>
-            Remove{' '}<span className="visually-hidden">{row.name}</span>
-          </Link>
-        )}
-      </td>
     </tr>
   );
 }
@@ -73,9 +71,6 @@ export function SourceTable({ processId, rows }: { processId: string; rows: Sour
             <th scope="col">Type</th>
             <th scope="col">Consent</th>
             <th scope="col">Status</th>
-            <th scope="col">
-              <span className="visually-hidden">Remove</span>
-            </th>
           </tr>
         </thead>
         <tbody>

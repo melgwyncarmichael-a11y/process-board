@@ -5,6 +5,7 @@ import areas from '@/components/areas/Areas.module.css';
 import type { SourcesView as View } from '@/lib/sources';
 import { AddSources } from './AddSources';
 import { ConsentRequest } from './ConsentRequest';
+import { OutsideCompanies } from './OutsideCompanies';
 import { RecordPermission } from './RecordPermission';
 import { SourceTable } from './SourceTable';
 import styles from './Sources.module.css';
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export function SourcesView({ processId, name, view, answering, permitting }: Props) {
-  const { total, rows, asked, canAdd, colleagues } = view;
+  const { total, rows, companies, asked, canAdd, colleagues } = view;
   const permission = rows?.find((r) => r.id === permitting && r.canRecordPermission);
   const answered = asked.filter((a) => a.answer !== 'waiting');
   return (
@@ -89,6 +90,7 @@ export function SourcesView({ processId, name, view, answering, permitting }: Pr
             </div>
           )}
         </div>
+        {companies && <OutsideCompanies processId={processId} companies={companies} canAdd={canAdd} />}
       </div>
     </>
   );

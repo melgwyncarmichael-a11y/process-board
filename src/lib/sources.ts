@@ -67,6 +67,12 @@ export type NewSource = {
 export type SourceProblem = { field: 'file' | 'whose' | 'people'; text: string };
 export type AddResult = { errors: Record<number, SourceProblem> };
 
+export type CompanyState = {
+  values: { name: string; does: string };
+  errors: { name?: string; does?: string };
+  /** The company that was just added. */
+  added?: string;
+};
 export type PermissionState = { values: { note: string }; errors: { note?: string } };
 
 export const MAX_FILES = 20;

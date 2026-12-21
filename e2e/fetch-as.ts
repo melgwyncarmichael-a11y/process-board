@@ -1,6 +1,12 @@
 import { type BrowserContext, expect } from '@playwright/test';
 
-const NAMES = { 'mei-lin': 'Mei Lin', 'priya-nair': 'Priya Nair', 'daniel-ong': 'Daniel Ong' };
+const NAMES = {
+  'raj-kumar': 'Raj Kumar',
+  'ben-carter': 'Ben Carter',
+  'mei-lin': 'Mei Lin',
+  'priya-nair': 'Priya Nair',
+  'daniel-ong': 'Daniel Ong',
+};
 export type PersonId = keyof typeof NAMES;
 
 /**

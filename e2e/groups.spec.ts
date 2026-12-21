@@ -1,5 +1,5 @@
-import AxeBuilder from '@axe-core/playwright';
 import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { checkLayout } from './check-layout';
 import { fetchAs } from './fetch-as';
 
 const as = (context: BrowserContext, id: string) =>
@@ -8,20 +8,6 @@ const main = (page: Page) => page.getByRole('navigation', { name: 'Main' });
 const heading = (page: Page, name: string) => page.getByRole('heading', { level: 1, name, exact: true });
 const MINE = '/groups/new-starters-sample';
 const HIDDEN = '/groups/people-cases-sample';
-
-async function checkLayout(page: Page) {
-  // After a click, Next.js shows the page a moment before it sets the tab title.
-  await expect(page).toHaveTitle(/ · Process board$|^Process board$/);
-  for (const width of [400, 700, 1280]) {
-    await page.setViewportSize({ width, height: 900 });
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    );
-    expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
-  }
-}
 
 async function makeGroup(page: Page, name: string) {
   await page.goto('/groups/new');
@@ -82,13 +68,13 @@ test('a hidden group answers like a made-up one, and is named nowhere', async ({
 test('Mei makes a group, moves Onboarding in, renames it and removes it', async ({ page, context }) => {
   await makeGroup(page, 'Joiners');
   await expect(page.getByRole('heading', { name: 'Nothing you can open here yet' })).toBeVisible();
-  await checkLayout(page);
+  await checkLayout(page, 'Joiners');
 
   await page.getByRole('link', { name: 'Choose processes' }).click();
   const onboarding = page.getByRole('checkbox', { name: 'Onboarding' });
   await expect(onboarding).not.toBeChecked();
   await expect(onboarding).toHaveAccessibleDescription('Now in New starters. Ticking it moves it here.');
-  await checkLayout(page);
+  await checkLayout(page, 'Choose processes · Joiners');
   await onboarding.check();
   await page.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('row', { name: /Onboarding/ })).toBeVisible();
@@ -101,7 +87,7 @@ test('Mei makes a group, moves Onboarding in, renames it and removes it', async 
   await page.reload();
 
   await page.getByRole('link', { name: 'Group settings' }).click();
-  await checkLayout(page);
+  await checkLayout(page, 'Group settings · Joiners');
   await page.getByRole('textbox', { name: 'What is the group called?' }).fill('new starters');
   await page.getByRole('button', { name: 'Save name' }).click();
   await expect(
@@ -114,7 +100,7 @@ test('Mei makes a group, moves Onboarding in, renames it and removes it', async 
   await page.getByRole('link', { name: 'Group settings' }).click();
   await page.getByRole('link', { name: 'Remove group' }).click();
   await expect(heading(page, 'Remove First week?')).toBeVisible();
-  await checkLayout(page);
+  await checkLayout(page, 'Group settings · First week');
   await page.getByRole('button', { name: 'Remove group' }).click();
   await expect(page).toHaveURL('/groups');
   await expect(page.getByText('First week')).toHaveCount(0);
@@ -125,10 +111,14 @@ test('Mei makes a group, moves Onboarding in, renames it and removes it', async 
 
 test('a long group name fits everywhere', async ({ page }) => {
   await makeGroup(page, 'x'.repeat(80));
-  await checkLayout(page);
-  for (const path of ['/groups', '/processes/new', MINE]) {
+  await checkLayout(page, 'x'.repeat(80));
+  for (const [path, title] of [
+    ['/groups', 'Groups'],
+    ['/processes/new', 'Map a new process'],
+    [MINE, 'New starters'],
+  ]) {
     await page.goto(path);
-    await checkLayout(page);
+    await checkLayout(page, title);
   }
 });
 

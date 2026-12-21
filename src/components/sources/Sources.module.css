@@ -156,7 +156,7 @@
 }
 
 .sources {
-  min-width: 720px;
+  min-width: 600px;
 }
 
 .name {
@@ -185,6 +185,7 @@
 }
 
 .link {
+  font-weight: 400;
   display: flex;
   align-items: center;
   width: fit-content;
@@ -202,4 +203,15 @@
   display: block;
   height: 100%;
   background: var(--ink);
+}
+
+.textButton {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
 }
