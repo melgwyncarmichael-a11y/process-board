@@ -18,6 +18,15 @@ export const AREAS = [
   { name: 'Record to report', planned: 4 },
 ];
 
+/** Processes kept together. Being in a group never changes who can see a process. */
+export type GroupRecord = { id: string; name: string; area: string; creatorId: string };
+
+// New groups get random IDs, because an ID made from the name would show it in the address.
+export const GROUPS: GroupRecord[] = [
+  { id: 'new-starters-sample', name: 'New starters', area: 'Hire to retire', creatorId: 'mei-lin' },
+  { id: 'people-cases-sample', name: 'People cases', area: 'Hire to retire', creatorId: 'daniel-ong' },
+];
+
 export type Person = { id: string; name: string; job: string; teams: string[] };
 
 export type ProcessRecord = {
@@ -25,6 +34,7 @@ export type ProcessRecord = {
   name: string;
   updatedAt: string;
   area: string;
+  groupId?: string;
   level: AccessLevel;
   /** For team access: anyone in these teams is at least a viewer. */
   teams: string[];
@@ -74,6 +84,7 @@ export const PEOPLE: Person[] = [
 export const PROCESSES: ProcessRecord[] = [
   {
     id: 'onboarding',
+    groupId: 'new-starters-sample',
     name: 'Onboarding',
     updatedAt: '2026-12-18T09:20:00+08:00',
     area: 'Hire to retire',
@@ -135,6 +146,7 @@ export const PROCESSES: ProcessRecord[] = [
   },
   {
     id: 'payroll-changes',
+    groupId: 'new-starters-sample',
     name: 'Payroll changes',
     updatedAt: '2026-12-16T14:00:00+08:00',
     area: 'Hire to retire',
@@ -200,6 +212,7 @@ export const PROCESSES: ProcessRecord[] = [
   },
   {
     id: 'disciplinary-cases',
+    groupId: 'people-cases-sample',
     name: 'Disciplinary cases',
     updatedAt: '2026-12-17T15:00:00+08:00',
     area: 'Hire to retire',

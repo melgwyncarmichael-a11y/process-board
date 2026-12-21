@@ -1,6 +1,6 @@
 import { api } from './api';
-import { PEOPLE, PROCESSES, type ProcessRecord } from './sample-data';
-import { MAX_STORES, STORE_COOKIE, addRecord, findAttempt, getRecords } from './store';
+import { GROUPS, PEOPLE, PROCESSES, type ProcessRecord } from './sample-data';
+import { MAX_STORES, STORE_COOKIE, changeData, getData } from './store';
 
 // Each browser is a jar of cookies.
 let jar = new Map<string, string>();
@@ -16,7 +16,13 @@ vi.mock('next/headers', () => ({
 let setOptions = {};
 
 const record = (id: string): ProcessRecord => ({ ...PROCESSES[2], id, name: `Process ${id}`, accessRequests: [] });
-const ids = async () => (await getRecords()).map((p) => p.id);
+const addRecord = (r: ProcessRecord, attempt: string) =>
+  changeData((data) => {
+    data.records.push(r);
+    data.attempts.set(attempt, r.id);
+  });
+const findAttempt = async (attempt: string) => (await getData()).attempts.get(attempt);
+const ids = async () => (await getData()).records.map((p) => p.id);
 
 beforeEach(() => {
   jar = new Map([['demo_person', 'mei-lin']]);
@@ -41,7 +47,7 @@ test('a new process shows only in the browser that added it', async () => {
 
 test('changing a stored process leaves the sample data alone', async () => {
   await addRecord(record('one'), 'a');
-  const onboarding = (await getRecords()).find((p) => p.id === 'onboarding')!;
+  const onboarding = (await getData()).records.find((p) => p.id === 'onboarding')!;
   onboarding.members.pop();
   expect(PROCESSES[0].members).not.toHaveLength(onboarding.members.length);
 });
@@ -81,4 +87,13 @@ test('every page sees the new process', async () => {
   expect((await api.getLibrary({})).rows.map((p) => p.name)).toContain('Laptop repairs');
   expect((await api.getAreas()).rows.map((p) => p.name)).toContain('Laptop repairs');
   expect((await api.search('laptop rep')).processes.map((p) => p.name)).toEqual(['Laptop repairs']);
+});
+
+test('a new group shows only in the browser that made it', async () => {
+  await changeData((data) => data.groups.push({ id: 'g', name: 'Leavers', area: 'Hire to retire', creatorId: 'mei-lin' }));
+  expect((await api.getGroups()).map((g) => g.name)).toEqual(['Leavers', 'New starters']);
+  expect(await api.getGroup('g')).toMatchObject({ name: 'Leavers', rows: [], tasks: [] });
+  jar = new Map();
+  expect(await api.getGroup('g')).toBeNull();
+  expect(GROUPS.map((g) => g.name)).not.toContain('Leavers');
 });

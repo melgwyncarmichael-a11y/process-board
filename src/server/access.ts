@@ -1,6 +1,6 @@
 import 'server-only';
 import type { Capabilities, ProcessSummary, Role } from '@/lib/types';
-import { PEOPLE, type Person, type ProcessRecord } from './sample-data';
+import { type GroupRecord, PEOPLE, type Person, type ProcessRecord } from './sample-data';
 
 const membership = (record: ProcessRecord, person: Person) => record.members.find((m) => m.personId === person.id);
 
@@ -43,15 +43,17 @@ export function capabilitiesFor(record: ProcessRecord, person: Person): Capabili
 }
 
 /** What this person's browser may receive. Without a role, that is only the name. */
-export function summaryFor(record: ProcessRecord, person: Person): ProcessSummary {
+export function summaryFor(record: ProcessRecord, person: Person, groups: GroupRecord[] = []): ProcessSummary {
   const { id, name, area, level, sources, draft, questionsFor = [], version } = record;
   const role = roleFor(record, person);
   if (!role) return { access: 'none', id, name };
+  const group = groups.find((g) => g.id === record.groupId);
   return {
     access: 'granted',
     id,
     name,
     area,
+    group: group && { id: group.id, name: group.name },
     level,
     owner: holder(record, 'owner') ?? 'Not chosen',
     approver: holder(record, 'approver'),

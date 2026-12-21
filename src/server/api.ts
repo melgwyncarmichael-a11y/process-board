@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Areas } from '@/lib/areas';
+import type { Group, GroupListItem } from '@/lib/groups';
 import type { HomeData } from '@/lib/home';
 import type { Library } from '@/lib/library';
 import type { NewProcessOptions } from '@/lib/new-process';
@@ -7,11 +8,12 @@ import type { SearchResults } from '@/lib/search';
 import type { ProcessSummary } from '@/lib/types';
 import { summaryFor } from './access';
 import { areasFor } from './areas';
+import { groupFor, groupsFor } from './groups';
 import { homeFor } from './home';
 import { libraryFor } from './library';
 import { optionsFor } from './new-process';
 import { searchFor } from './search';
-import { getRecords } from './store';
+import { getData } from './store';
 import { getViewer } from './viewer';
 
 /** Everything pages may ask for. The real backend replaces the implementation below, not this. */
@@ -28,26 +30,39 @@ export interface Api {
   getAreas(): Promise<Areas>;
   /** What the signed-in person can choose when starting a process. */
   getNewProcessOptions(): Promise<NewProcessOptions>;
+  /** Groups the signed-in person made or can open something in, from A to Z. */
+  getGroups(): Promise<GroupListItem[]>;
+  /** One group, or null if it doesn't exist or this person may not know that it does. */
+  getGroup(id: string): Promise<Group | null>;
 }
 
 export const api: Api = {
   async getProcess(id) {
-    const record = (await getRecords()).find((p) => p.id === id);
-    return record ? summaryFor(record, await getViewer()) : null;
+    const { records, groups } = await getData();
+    const record = records.find((p) => p.id === id);
+    return record ? summaryFor(record, await getViewer(), groups) : null;
   },
   async getHome() {
-    return homeFor(await getViewer(), await getRecords());
+    return homeFor(await getViewer(), (await getData()).records);
   },
   async search(query) {
-    return searchFor(await getViewer(), query, await getRecords());
+    return searchFor(await getViewer(), query, (await getData()).records);
   },
   async getLibrary(raw) {
-    return libraryFor(await getViewer(), raw, await getRecords());
+    return libraryFor(await getViewer(), raw, (await getData()).records);
   },
   async getAreas() {
-    return areasFor(await getViewer(), await getRecords());
+    return areasFor(await getViewer(), (await getData()).records);
   },
   async getNewProcessOptions() {
     return optionsFor(await getViewer());
+  },
+  async getGroups() {
+    const { records, groups } = await getData();
+    return groupsFor(await getViewer(), groups, records);
+  },
+  async getGroup(id) {
+    const { records, groups } = await getData();
+    return groupFor(await getViewer(), id, groups, records);
   },
 };

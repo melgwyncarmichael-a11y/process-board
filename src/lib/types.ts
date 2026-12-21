@@ -26,11 +26,14 @@ export type DraftSummary = { number: number; openQuestions: number };
 export type SourceCounts = { read: number; onHold: number };
 export type VersionSummary = { number: number; status: VersionStatus; verified: number; verifiers: number };
 
+export type GroupLink = { id: string; name: string };
+
 export type GrantedProcess = {
   access: 'granted';
   id: string;
   name: string;
   area: string;
+  group?: GroupLink;
   level: AccessLevel;
   owner: string;
   approver?: string;
