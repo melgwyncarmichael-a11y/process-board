@@ -114,7 +114,7 @@ export const countWords = (text: string) =>
 
 const key = (name: string) => name.normalize('NFC').trim().toLowerCase();
 
-function nameProblem(name: string, taken: string[], pasted = false): string | undefined {
+export function nameProblem(name: string, taken: string[], pasted = false): string | undefined {
   if (name.length > MAX_FILE_NAME) return `This name is too long. Use ${MAX_FILE_NAME} characters or fewer.`;
   const same = taken.find((t) => key(t) === key(name));
   return same && `There's already a source called ${same}. ${pasted ? 'Use another title' : 'Rename the file'}, or remove the other one first.`;

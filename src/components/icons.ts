@@ -1,18 +1,26 @@
 import {
   CircleCheck,
+  Clipboard,
+  FileText,
   House,
+  Image,
   Inbox,
   Key,
   Layers,
   List,
   Lock,
   type LucideIcon,
+  Mail,
   MessageSquare,
+  MessagesSquare,
+  Mic,
   Pen,
   Plus,
   Search,
   Shield,
   Stamp,
+  Ticket,
+  Upload,
 } from 'lucide-react';
 
 /**
@@ -33,6 +41,14 @@ export const ICONS = {
   accessRequest: Key,
   consent: Pen,
   restricted: Lock,
+  upload: Upload,
+  paste: Clipboard,
+  chat: MessagesSquare,
+  email: Mail,
+  document: FileText,
+  screenshot: Image,
+  audio: Mic,
+  tickets: Ticket,
 } satisfies Record<string, LucideIcon>;
 
 /** Sizes in pixels. */

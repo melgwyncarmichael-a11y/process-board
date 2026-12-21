@@ -1,5 +1,6 @@
-import { PageHeading } from '@/components/PageHeading';
 import { ProcessFrame } from '@/components/process/ProcessFrame';
+import { SourcesView } from '@/components/sources/SourcesView';
+import { api } from '@/server/api';
 import { processMetadata } from '@/server/process-title';
 
 export async function generateMetadata({ params }: PageProps<'/p/[processId]/sources'>) {
@@ -9,14 +10,10 @@ export async function generateMetadata({ params }: PageProps<'/p/[processId]/sou
 
 export default async function SourcesPage({ params }: PageProps<'/p/[processId]/sources'>) {
   const { processId } = await params;
+  const view = await api.getSources(processId);
   return (
     <ProcessFrame processId={processId} viewing="sources">
-      {() => (
-        <>
-          <PageHeading title="What happens today?" />
-          <p>This page is coming soon.</p>
-        </>
-      )}
+      {(p) => view && <SourcesView processId={p.id} name={p.name} view={view} />}
     </ProcessFrame>
   );
 }
