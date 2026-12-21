@@ -5,6 +5,11 @@ const ROUTES: [path: string, heading: string][] = [
   ['/', 'Good morning, Mei'],
   ['/processes', 'Processes'],
   ['/processes/new', 'Map a new process'],
+  ['/groups', 'Groups'],
+  ['/groups/new', 'Make a group'],
+  ['/groups/new-starters-sample', 'New starters'],
+  ['/groups/new-starters-sample/processes', 'Choose processes'],
+  ['/groups/new-starters-sample/settings', 'Group settings'],
   ['/areas', 'Harbourline Services'],
   ['/sources', 'Sources library'],
   ['/settings', 'Settings and access'],
@@ -86,7 +91,8 @@ test('keyboard focus is visible, and the skip link comes first', async ({ page }
   await page.goto('/');
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
-  for (const name of ['Home', 'Processes', 'Process areas', 'Sources library', 'Settings and access']) {
+  const menu = ['Home', 'Processes', 'New starters', 'All groups', 'Process areas', 'Sources library', 'Settings and access'];
+  for (const name of menu) {
     await page.keyboard.press('Tab');
     const link = page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true });
     await expect(link).toBeFocused();
@@ -109,6 +115,10 @@ for (const [path, title] of [
   ['/', 'Process board'],
   ['/processes', 'Processes · Process board'],
   ['/processes/new', 'Map a new process · Process board'],
+  ['/groups', 'Groups · Process board'],
+  ['/groups/new', 'Make a group · Process board'],
+  ['/groups/people-cases-sample', 'Page not found · Process board'],
+  ['/groups/people-cases-sample/settings', 'Page not found · Process board'],
   ['/areas', 'Process areas · Process board'],
   ['/p/onboarding', 'Onboarding · Process board'],
   ['/p/onboarding/access', 'Access · Onboarding · Process board'],

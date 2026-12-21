@@ -4,7 +4,7 @@ import { StageChip } from '@/components/library/StageChip';
 import type { AreaRow } from '@/lib/areas';
 import styles from './Areas.module.css';
 
-export function AreaTable({ rows }: { rows: AreaRow[] }) {
+export function AreaTable({ rows, showArea = true }: { rows: AreaRow[]; showArea?: boolean }) {
   return (
     // Focusable, so a keyboard can scroll it sideways on a small screen.
     <div className={table.scroll} role="region" aria-label="Processes" tabIndex={0}>
@@ -12,7 +12,7 @@ export function AreaTable({ rows }: { rows: AreaRow[] }) {
         <thead>
           <tr>
             <th scope="col">Process</th>
-            <th scope="col">Process area</th>
+            {showArea && <th scope="col">Process area</th>}
             <th scope="col">Stage</th>
             <th scope="col">Sources</th>
             <th scope="col">Open questions</th>
@@ -27,7 +27,7 @@ export function AreaTable({ rows }: { rows: AreaRow[] }) {
                   {row.name}
                 </Link>
               </th>
-              <td>{row.area}</td>
+              {showArea && <td>{row.area}</td>}
               <td>
                 <StageChip stage={row.stage} />
               </td>

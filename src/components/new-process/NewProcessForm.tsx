@@ -1,7 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, type ReactNode, startTransition, useActionState, useEffect, useRef } from 'react';
+import { AreaField } from '@/components/form/AreaField';
+import form from '@/components/form/Form.module.css';
+import { Problem } from '@/components/form/Problem';
+import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import { type FormState, MAX_NAME, type NewProcessOptions } from '@/lib/new-process';
 import type { AccessLevel } from '@/lib/types';
 import { createProcess } from '@/server/create-process';
@@ -13,43 +16,38 @@ const LEVELS: { level: AccessLevel; name: string; hint: string }[] = [
   { level: 'restricted', name: 'Restricted', hint: 'Only people you name. Everyone else sees just the name.' },
 ];
 
-const Problem = ({ id, children }: { id: string; children?: ReactNode }) =>
-  children ? (
-    <p id={id} className={styles.problem}>
-      {children}
-    </p>
-  ) : null;
+type Props = {
+  options: NewProcessOptions;
+  attempt: string;
+  /** The group to start with. */
+  groupId?: string;
+};
 
 /** `attempt` identifies this form, so sending it twice makes one process. */
-export function NewProcessForm({ options, attempt }: { options: NewProcessOptions; attempt: string }) {
+export function NewProcessForm({ options, attempt, groupId }: Props) {
+  // An ID that isn't on the list, such as a group they can't see, is ignored.
+  const from = options.groups.find((g) => g.id === groupId);
   const start: FormState = {
-    values: { name: '', area: '', level: 'team', teams: options.ownTeams, approverId: '' },
+    values: {
+      name: '',
+      area: from?.area ?? '',
+      level: 'team',
+      teams: options.ownTeams,
+      approverId: '',
+      groupId: from?.id ?? '',
+    },
     errors: {},
   };
-  const [{ values, errors }, send, sending] = useActionState(createProcess, start);
-  const form = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    form.current?.querySelector<HTMLElement>('[data-problem]')?.focus();
-  }, [errors]);
-
-  // Without browser code the form posts by itself. With it, sending this way keeps what was typed.
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (sending) return;
-    const data = new FormData(event.currentTarget);
-    startTransition(() => send(data));
-  }
-
-  const problem = (has: unknown) => (has ? '' : undefined);
+  const { state, sending, form: formProps } = useServerForm(createProcess, start);
+  const { values, errors } = state;
 
   return (
-    <form ref={form} action={send} onSubmit={submit} className={styles.form} noValidate>
+    <form {...formProps} className={form.form}>
       <input type="hidden" name="attempt" value={attempt} />
 
-      <div className={styles.field}>
+      <div className={form.field}>
         <label htmlFor="name">What is the process called?</label>
-        <p id="name-hint" className={styles.hint}>
+        <p id="name-hint" className={form.hint}>
           Everyone at your company can see this name, even if the process is restricted. Keep private details out of it.
         </p>
         <input
@@ -61,28 +59,38 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
           defaultValue={values.name}
           aria-describedby={errors.name ? 'name-hint name-problem' : 'name-hint'}
           aria-invalid={Boolean(errors.name)}
-          data-problem={problem(errors.name)}
+          data-problem={problemMark(errors.name)}
         />
         <Problem id="name-problem">{errors.name}</Problem>
       </div>
 
-      <div className={styles.field}>
-        <label htmlFor="area">Which process area is it in?</label>
-        <select
-          id="area"
-          name="area"
-          defaultValue={values.area}
-          aria-describedby={errors.area && 'area-problem'}
-          aria-invalid={Boolean(errors.area)}
-          data-problem={problem(errors.area)}
-        >
-          <option value="">Choose an area</option>
-          {options.areas.map((area) => (
-            <option key={area}>{area}</option>
-          ))}
-        </select>
-        <Problem id="area-problem">{errors.area}</Problem>
-      </div>
+      <AreaField areas={options.areas} value={values.area} error={errors.area} />
+
+      {/* Kept while it has a problem, even if the last group has gone since. */}
+      {(options.groups.length > 0 || errors.groupId) && (
+        <div className={form.field}>
+          <label htmlFor="group">Which group is it in?</label>
+          <p id="group-hint" className={form.hint}>
+            Optional. A group keeps related processes together, in the same area.
+          </p>
+          <select
+            id="group"
+            name="groupId"
+            defaultValue={values.groupId}
+            aria-describedby={errors.groupId ? 'group-hint group-problem' : 'group-hint'}
+            aria-invalid={Boolean(errors.groupId)}
+            data-problem={problemMark(errors.groupId)}
+          >
+            <option value="">No group</option>
+            {options.groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name} ({g.area})
+              </option>
+            ))}
+          </select>
+          <Problem id="group-problem">{errors.groupId}</Problem>
+        </div>
+      )}
 
       <fieldset className={styles.levels} aria-describedby={errors.level && 'level-problem'}>
         <legend>Who can see it?</legend>
@@ -94,11 +102,11 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
               name="level"
               value={level}
               defaultChecked={values.level === level}
-              data-problem={problem(errors.level && i === 0)}
+              data-problem={problemMark(errors.level && i === 0)}
             />
             <div>
               <label htmlFor={`level-${level}`}>
-                <b>{name}</b> <span className={styles.hint}>{hint}</span>
+                <b>{name}</b> <span className={form.hint}>{hint}</span>
               </label>
               {level === 'team' && (
                 // Shown by the stylesheet only while Team is chosen, so it works without browser code.
@@ -111,7 +119,7 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
                         name="teams"
                         value={team}
                         defaultChecked={values.teams.includes(team)}
-                        data-problem={problem(errors.teams && j === 0)}
+                        data-problem={problemMark(errors.teams && j === 0)}
                       />
                       {team}
                     </label>
@@ -125,9 +133,9 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
         <Problem id="level-problem">{errors.level}</Problem>
       </fieldset>
 
-      <div className={styles.field}>
+      <div className={form.field}>
         <label htmlFor="approver">Who approves the finished map?</label>
-        <p id="approver-hint" className={styles.hint}>
+        <p id="approver-hint" className={form.hint}>
           This can&apos;t be you, because no one approves their own map.
         </p>
         <select
@@ -136,7 +144,7 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
           defaultValue={values.approverId}
           aria-describedby={errors.approverId ? 'approver-hint approver-problem' : 'approver-hint'}
           aria-invalid={Boolean(errors.approverId)}
-          data-problem={problem(errors.approverId)}
+          data-problem={problemMark(errors.approverId)}
         >
           <option value="">Choose later</option>
           {options.approvers.map(({ id, label }) => (
@@ -148,7 +156,7 @@ export function NewProcessForm({ options, attempt }: { options: NewProcessOption
         <Problem id="approver-problem">{errors.approverId}</Problem>
       </div>
 
-      <div className={styles.actions}>
+      <div className={form.actions}>
         <button type="submit" className="btn btn-primary" aria-disabled={sending}>
           {sending ? 'Creating…' : 'Create and add sources'}
         </button>

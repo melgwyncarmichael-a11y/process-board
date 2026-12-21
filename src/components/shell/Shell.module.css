@@ -41,6 +41,19 @@
   color: var(--ink);
 }
 
+.groups {
+  margin: 0 0 4px 22px;
+  padding: 0;
+  border-left: 2px solid var(--mute);
+  list-style: none;
+}
+
+.groups .link {
+  padding: 8px 12px;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+
 .account {
   margin-top: auto;
   padding: 24px 12px 0;
@@ -101,6 +114,20 @@
     flex: none;
     flex-flow: row wrap;
     padding: 16px;
+  }
+
+  /* On a small screen, only All groups. */
+  .groups {
+    margin: 0;
+    border: 0;
+  }
+
+  .groups li:not(:last-child) {
+    display: none;
+  }
+
+  .groups .link {
+    font-size: inherit;
   }
 
   .brand,

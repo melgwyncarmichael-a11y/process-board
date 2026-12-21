@@ -4,6 +4,7 @@ import type { ReactNode } from 'react';
 import { PersonSwitcher } from '@/components/shell/PersonSwitcher';
 import { Sidebar } from '@/components/shell/Sidebar';
 import styles from '@/components/shell/Shell.module.css';
+import { api } from '@/server/api';
 import { COMPANY } from '@/server/sample-data';
 import { demoRolesEnabled, getViewer } from '@/server/viewer';
 import './globals.css';
@@ -16,7 +17,7 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  const { id, name, job } = await getViewer();
+  const { id: viewerId, name, job } = await getViewer();
   return (
     <html lang="en" className={archivo.variable}>
       <body>
@@ -27,7 +28,8 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Sidebar
             company={COMPANY}
             viewer={{ name, job }}
-            switcher={demoRolesEnabled() ? <PersonSwitcher currentId={id} /> : undefined}
+            groups={(await api.getGroups()).map(({ id, name }) => ({ id, name }))}
+            switcher={demoRolesEnabled() ? <PersonSwitcher currentId={viewerId} /> : undefined}
           />
           <main id="content" tabIndex={-1} className={styles.content}>
             {children}

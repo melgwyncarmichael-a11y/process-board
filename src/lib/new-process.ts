@@ -1,4 +1,4 @@
-import type { AccessLevel } from './types';
+import type { AccessLevel, GroupLink } from './types';
 
 export const MAX_NAME = 80;
 
@@ -9,6 +9,7 @@ export type NewProcess = {
   level: AccessLevel | '';
   teams: string[];
   approverId: string;
+  groupId: string;
 };
 
 export type FormState = { values: NewProcess; errors: Partial<Record<keyof NewProcess, string>> };
@@ -19,5 +20,7 @@ export type NewProcessOptions = {
   areas: string[];
   teams: string[];
   ownTeams: string[];
+  /** Groups this person can see. */
+  groups: (GroupLink & { area: string })[];
   approvers: { id: string; label: string }[];
 };

@@ -12,6 +12,7 @@ const good: NewProcess = {
   level: 'team',
   teams: ['IT', 'HR'],
   approverId: 'daniel-ong',
+  groupId: '',
 };
 const check = (change: Partial<NewProcess>) => checkNewProcess({ ...good, ...change }, raj, PROCESSES);
 
@@ -45,6 +46,21 @@ test('cleans names without changing what people mean', () => {
   expect(cleanName('Café <b>')).toBe('Café <b>');
 });
 
+test('a group must be one this person can see, in the same area', () => {
+  const groups = [{ id: 'g', name: 'Laptops', area: 'Hire to retire' }];
+  const errorsFor = (change: Partial<NewProcess>) => checkNewProcess({ ...good, ...change }, raj, PROCESSES, groups);
+  expect(errorsFor({ groupId: 'g' })).toEqual({});
+  for (const groupId of ['people-cases-sample', 'nope']) {
+    expect(errorsFor({ groupId })).toEqual({ groupId: 'Choose a group from the list.' });
+  }
+  expect(errorsFor({ groupId: 'g', area: 'Procure to pay' })).toEqual({
+    groupId: 'That group is in Hire to retire. Choose that area, or another group.',
+  });
+  expect(errorsFor({ groupId: 'g', area: '' })).toEqual({ area: 'Choose a process area.' });
+  expect(recordFor({ ...good, groupId: 'g' }, raj, PROCESSES).groupId).toBe('g');
+  expect(recordFor(good, raj, PROCESSES)).not.toHaveProperty('groupId');
+});
+
 test('IDs are safe in an address and never clash', () => {
   expect(idFor('Leaver checklist', PROCESSES)).toBe('leaver-checklist');
   expect(idFor('Onboarding!', PROCESSES)).toBe('onboarding-2');
@@ -61,7 +77,7 @@ test('reads only the fields it knows, whatever is posted', () => {
   form.append('teams', 'IT');
   form.append('teams', 'IT');
   form.set('owner', 'daniel-ong');
-  expect(readForm(form)).toEqual({ name: 'Laptop repairs', area: '', level: '', teams: ['IT'], approverId: '' });
+  expect(readForm(form)).toEqual({ name: 'Laptop repairs', area: '', level: '', teams: ['IT'], approverId: '', groupId: '' });
 });
 
 test('the creator owns it, and others get only what the access level allows', () => {

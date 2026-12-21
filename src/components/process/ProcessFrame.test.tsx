@@ -15,13 +15,14 @@ test('without access, shows only the name and how to ask', async () => {
   ).toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Request access' })).toBeDisabled();
   expect(screen.getByRole('link', { name: 'Back to processes' })).toHaveAttribute('href', '/processes');
+  expect(screen.queryByText(/People cases/)).not.toBeInTheDocument();
   expect(screen.queryByText(/Hire to retire/)).not.toBeInTheDocument();
 });
 
 test('with access, shows the breadcrumb and the page', async () => {
   render(await ProcessFrame({ processId: 'onboarding', children: (p) => <h1>{p.name} page</h1> }));
   expect(screen.getByRole('navigation', { name: 'Breadcrumb' })).toHaveTextContent(
-    'Processes / Hire to retire / Onboarding',
+    'Processes / Hire to retire / New starters / Onboarding',
   );
   expect(screen.getByRole('link', { name: 'Hire to retire' })).toHaveAttribute('href', '/processes?area=Hire+to+retire');
   expect(screen.getByRole('heading', { name: 'Onboarding page' })).toBeInTheDocument();

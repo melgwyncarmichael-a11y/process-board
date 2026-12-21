@@ -55,7 +55,9 @@ export const api: Api = {
     return areasFor(await getViewer(), (await getData()).records);
   },
   async getNewProcessOptions() {
-    return optionsFor(await getViewer());
+    const viewer = await getViewer();
+    const { records, groups } = await getData();
+    return optionsFor(viewer, groupsFor(viewer, groups, records));
   },
   async getGroups() {
     const { records, groups } = await getData();

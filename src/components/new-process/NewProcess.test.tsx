@@ -5,6 +5,8 @@ import { optionsFor } from '@/server/new-process';
 import { PEOPLE } from '@/server/sample-data';
 import { NewProcessForm } from './NewProcessForm';
 
+const GROUPS = [{ id: 'g1', name: 'New starters', area: 'Hire to retire' }];
+
 vi.mock('@/server/create-process', () => ({ createProcess: vi.fn() }));
 const create = vi.mocked(createProcess);
 const show = () => render(<NewProcessForm options={optionsFor(PEOPLE[0])} attempt="attempt-1" />);
@@ -29,7 +31,7 @@ test('starts on Team with your own team, and never offers you as approver', () =
 
 test('shows every problem at its field, keeps what was typed and goes to the first one', async () => {
   create.mockImplementation(async (_, form) => ({
-    values: { name: '', area: '', level: 'team', teams: [], approverId: '' },
+    values: { name: '', area: '', level: 'team', teams: [], approverId: '', groupId: '' },
     errors: {
       area: 'Choose a process area.',
       teams: 'Choose at least one team.',
@@ -61,4 +63,21 @@ test('sending twice sends one form', async () => {
   expect(create).toHaveBeenCalledTimes(1);
   expect(create.mock.calls[0][1].get('attempt')).toBe('attempt-1');
   await act(async () => finish());
+});
+
+test('asks about groups only if there are some, and starts with the one you came from', () => {
+  const { unmount } = show();
+  expect(screen.queryByRole('combobox', { name: 'Which group is it in?' })).not.toBeInTheDocument();
+  unmount();
+  render(<NewProcessForm options={optionsFor(PEOPLE[0], GROUPS)} attempt="a" groupId="g1" />);
+  expect(screen.getByRole('combobox', { name: 'Which group is it in?' })).toHaveDisplayValue(
+    'New starters (Hire to retire)',
+  );
+  expect(screen.getByRole('combobox', { name: 'Which process area is it in?' })).toHaveValue('Hire to retire');
+});
+
+test('ignores a group you came from but cannot see', () => {
+  render(<NewProcessForm options={optionsFor(PEOPLE[0], GROUPS)} attempt="a" groupId="nope" />);
+  expect(screen.getByRole('combobox', { name: 'Which group is it in?' })).toHaveValue('');
+  expect(screen.getByRole('combobox', { name: 'Which process area is it in?' })).toHaveValue('');
 });

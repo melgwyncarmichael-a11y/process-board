@@ -10,9 +10,13 @@ export const NAV: NavItem[] = [
   { label: 'Settings and access', href: '/settings', icon: 'settings' },
 ];
 
-/** The sidebar item to highlight. Pages for a single process (`/p/...`) belong to Processes. */
-export function activeHref(pathname: string): string | null {
+/**
+ * The sidebar item to highlight. Pages for a single process (`/p/...`) belong to Processes,
+ * and a group without its own link belongs to All groups.
+ */
+export function activeHref(pathname: string, groupHrefs: string[] = []): string | null {
   const section = `/${pathname.split('/')[1] ?? ''}`;
   if (section === '/p') return '/processes';
+  if (section === '/groups') return groupHrefs.find((href) => `${pathname}/`.startsWith(`${href}/`)) ?? '/groups';
   return NAV.find((item) => item.href === section)?.href ?? null;
 }

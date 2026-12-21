@@ -14,10 +14,11 @@ const icon = (el: Element) => el.querySelector('svg')?.getAttribute('class')?.ma
 const mei = PEOPLE[0];
 
 test('each menu item has its own icon, and its name is still just the word', () => {
-  render(<Sidebar company="Harbourline Services" viewer={mei} />);
+  render(<Sidebar company="Harbourline Services" viewer={mei} groups={[]} />);
   expect(screen.getAllByRole('link').map((a) => [a.textContent, icon(a)])).toEqual([
     ['Home', 'house'],
     ['Processes', 'list'],
+    ['All groups', undefined], // belongs to Processes, so it needs no icon of its own
     ['Process areas', 'layers'],
     ['Sources library', 'inbox'],
     ['Settings and access', 'shield'],
@@ -52,7 +53,7 @@ test('in the library, Restricted has a lock and Request access a key', () => {
 test('every icon is hidden from screen readers and sits beside a word', () => {
   const { container } = render(
     <>
-      <Sidebar company="Harbourline Services" viewer={mei} />
+      <Sidebar company="Harbourline Services" viewer={mei} groups={[]} />
       <HomeLists home={homeFor(mei)} />
       <LibraryTable library={libraryFor(mei, {})} />
       <AreasView data={areasFor(mei)} />

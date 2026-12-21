@@ -45,7 +45,7 @@ export async function ProcessFrame({ processId, viewing, children }: Props) {
 
   return (
     <>
-      <Breadcrumb area={p.area} name={p.name} />
+      <Breadcrumb area={p.area} group={p.group} name={p.name} />
       <StepBar items={processSteps(p)} viewing={viewing} />
       {children(p)}
     </>

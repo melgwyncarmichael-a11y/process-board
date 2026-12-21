@@ -1,0 +1,107 @@
+'use server';
+
+import { revalidatePath } from 'next/cache';
+import { redirect } from 'next/navigation';
+import type { GroupState } from '@/lib/groups';
+import { MAX_NAME } from '@/lib/new-process';
+import { roleFor } from './access';
+import { groupsFor } from './groups';
+import { cleanName, hasVisibleText } from './new-process';
+import { AREAS } from './sample-data';
+import { changeData, getData } from './store';
+import { getViewer } from './viewer';
+
+// These can be called directly, so each one checks who is asking and trusts nothing in the form.
+
+const text = (form: FormData, field: string) => {
+  const value = form.get(field);
+  return typeof value === 'string' ? value : '';
+};
+
+/** `others`: groups this person can see. A clash with one they can't see is allowed, because saying so would reveal it. */
+function nameProblem(name: string, others: { name: string }[]): string | undefined {
+  if (!hasVisibleText(name)) return 'Enter a name, such as "New starters".';
+  if (name.length > MAX_NAME) return `Use ${MAX_NAME} characters or fewer.`;
+  const taken = others.find((g) => g.name.toLowerCase() === name.toLowerCase());
+  return taken && `You already have a group called ${taken.name}. Choose another name.`;
+}
+
+export async function createGroup(_previous: GroupState, form: FormData): Promise<GroupState> {
+  const viewer = await getViewer();
+  const { records, groups, attempts } = await getData();
+  const attempt = text(form, 'attempt');
+  let id = attempts.get(attempt);
+  if (!id) {
+    const values = { name: cleanName(text(form, 'name')), area: text(form, 'area') };
+    const name = nameProblem(values.name, groupsFor(viewer, groups, records));
+    const area = AREAS.some((a) => a.name === values.area) ? undefined : 'Choose a process area.';
+    if (name || area) return { values, errors: { ...(name && { name }), ...(area && { area }) } };
+
+    const made = crypto.randomUUID();
+    await changeData((data) => {
+      data.groups.push({ id: made, ...values, creatorId: viewer.id });
+      data.attempts.set(attempt, made);
+    });
+    id = made;
+    revalidatePath('/', 'layout');
+  }
+  redirect(`/groups/${id}`);
+}
+
+export async function renameGroup(_previous: GroupState, form: FormData): Promise<GroupState> {
+  const viewer = await getViewer();
+  const { records, groups } = await getData();
+  const group = groups.find((g) => g.id === text(form, 'groupId') && g.creatorId === viewer.id);
+  if (!group) redirect('/groups');
+
+  const name = cleanName(text(form, 'name'));
+  const others = groupsFor(viewer, groups, records).filter((g) => g.id !== group.id);
+  const problem = nameProblem(name, others);
+  if (problem) return { values: { name, area: group.area }, errors: { name: problem } };
+
+  await changeData((data) => {
+    data.groups.find((g) => g.id === group.id)!.name = name;
+  });
+  revalidatePath('/', 'layout');
+  redirect(`/groups/${group.id}`);
+}
+
+/** Every process stays, with the same people and access. */
+export async function removeGroup(form: FormData): Promise<void> {
+  const viewer = await getViewer();
+  const id = text(form, 'groupId');
+  if ((await getData()).groups.some((g) => g.id === id && g.creatorId === viewer.id)) {
+    await changeData((data) => {
+      data.groups = data.groups.filter((g) => g.id !== id);
+      for (const record of data.records) if (record.groupId === id) delete record.groupId;
+    });
+    revalidatePath('/', 'layout');
+  }
+  redirect('/groups');
+}
+
+/** Puts ticked processes in the group and takes unticked ones out. Only processes this person owns ever move. */
+export async function chooseProcesses(form: FormData): Promise<void> {
+  const viewer = await getViewer();
+  const before = await getData();
+  const id = text(form, 'groupId');
+  const group = groupsFor(viewer, before.groups, before.records).find((g) => g.id === id);
+  if (!group) redirect('/groups');
+
+  // Only what the form showed: a process added since then wasn't unticked, just unseen.
+  const shown = form.getAll('shown');
+  const ticked = form.getAll('processes');
+  await changeData((data) => {
+    for (const record of data.records) {
+      const mine = roleFor(record, viewer) === 'owner' && record.area === group.area;
+      if (!mine || !shown.includes(record.id)) continue;
+      if (ticked.includes(record.id)) record.groupId = id;
+      else if (record.groupId === id) delete record.groupId;
+    }
+  });
+  revalidatePath('/', 'layout');
+
+  const after = await getData();
+  const stillSeen = groupsFor(viewer, after.groups, after.records).some((g) => g.id === id);
+  redirect(stillSeen ? `/groups/${id}` : '/processes');
+}
