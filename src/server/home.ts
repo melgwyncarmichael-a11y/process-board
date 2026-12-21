@@ -80,17 +80,21 @@ export function tasksOn({ record, process: p }: Visible, person: Person, now: Da
     }
   }
 
-  for (const c of mine(record.consentsFor)) {
-    tasks.push({
-      id: `${id}-consent`,
-      kind: 'consent',
-      title: `Allow ${c.source} to be used`,
-      detail: name,
-      due: c.due,
-      blocking: false,
-      href: `${base}/sources`,
-      action: 'Give consent',
-    });
+  for (const source of record.sources) {
+    if (source.consent.type !== 'people') continue;
+    for (const { answer, due } of mine(source.consent.people)) {
+      if (answer !== 'waiting' || !due) continue;
+      tasks.push({
+        id: `${id}-consent-${source.id}`,
+        kind: 'consent',
+        title: `Allow ${source.inTasks ?? source.name} to be used`,
+        detail: name,
+        due,
+        blocking: false,
+        href: `${base}/sources`,
+        action: 'Give consent',
+      });
+    }
   }
   return tasks;
 }

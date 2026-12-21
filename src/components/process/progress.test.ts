@@ -26,7 +26,7 @@ test('a version in review', () => {
 test('before there is a draft', () => {
   const steps = processSteps(get('payroll-changes'));
   expect(steps.map((s) => s.status)).toEqual([
-    '2 read, 1 on hold',
+    '1 ready, 1 transcribing, 1 on hold',
     'AI maps and asks',
     'Teams verify their steps',
     'Approver not chosen',

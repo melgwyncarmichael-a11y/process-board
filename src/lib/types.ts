@@ -23,7 +23,8 @@ export type Capabilities = {
 };
 
 export type DraftSummary = { number: number; openQuestions: number };
-export type SourceCounts = { read: number; onHold: number };
+/** onHold includes sources someone said no to. */
+export type SourceCounts = { read: number; ready: number; transcribing: number; onHold: number };
 export type VersionSummary = { number: number; status: VersionStatus; verified: number; verifiers: number };
 
 export type GroupLink = { id: string; name: string };

@@ -1,5 +1,6 @@
 import 'server-only';
-import type { AccessLevel, Role, SourceCounts, VersionStatus } from '@/lib/types';
+import type { Answer, SourceKind } from '@/lib/sources';
+import type { AccessLevel, Role, VersionStatus } from '@/lib/types';
 import type { Due } from '@/lib/when';
 
 // Harbourline Services is made up, and so is everyone and everything in this file.
@@ -29,6 +30,27 @@ export const GROUPS: GroupRecord[] = [
 
 export type Person = { id: string; name: string; job: string; teams: string[] };
 
+export type SourceRecord = {
+  id: string;
+  name: string;
+  kind: SourceKind;
+  size: string;
+  addedBy: string;
+  consent:
+    | { type: 'people'; people: { personId: string; answer: Answer; due?: Due }[] }
+    /** Someone outside the company: on hold until a note says how they agreed. */
+    | { type: 'outside'; note?: string; recordedBy?: string }
+    | { type: 'not_needed' };
+  /** Turning speech into text, 0 to 100. */
+  progress?: number;
+  /** A draft has read it. */
+  used?: boolean;
+  /** What tasks call it, if not its name. */
+  inTasks?: string;
+};
+
+export type CompanyRecord = { id: string; name: string; does: string };
+
 export type ProcessRecord = {
   id: string;
   name: string;
@@ -41,11 +63,12 @@ export type ProcessRecord = {
   viewersSeeEvidence: boolean;
   /** laneIds: the teams' steps a verifier, or an owner who does some of the work, may verify. */
   members: { personId: string; role: Role; laneIds?: string[] }[];
-  sources: SourceCounts;
+  sources: SourceRecord[];
+  /** Outside companies that do part of the work. They have no login. */
+  companies?: CompanyRecord[];
   draft?: { number: number };
   /** Open questions from the AI, by who should answer them. */
   questionsFor?: { personId: string; count: number; pushBacks: number; due: Due }[];
-  consentsFor?: { personId: string; source: string; due: Due }[];
   accessRequests?: { personId: string; role: Role; due: Due }[];
   steps?: { id: string; name: string; team: string }[];
   version?: {
@@ -81,6 +104,21 @@ export const PEOPLE: Person[] = [
   { id: 'grace-lim', name: 'Grace Lim', job: 'Legal', teams: ['Legal'] },
 ];
 
+const given = (...ids: string[]): SourceRecord['consent'] => ({
+  type: 'people',
+  people: ids.map((personId) => ({ personId, answer: 'given' })),
+});
+const waiting = (personId: string): SourceRecord['consent'] => ({
+  type: 'people',
+  people: [{ personId, answer: 'waiting', due: { date: '2026-12-20', by: 'week' } }],
+});
+const official: SourceRecord['consent'] = { type: 'not_needed' };
+
+type Listed = [name: string, kind: SourceKind, size: string, consent: SourceRecord['consent'], rest?: Partial<SourceRecord>];
+const sourcesBy = (addedBy: string, list: Listed[]): SourceRecord[] =>
+  list.map(([name, kind, size, consent, rest], i) => ({ id: `s${i + 1}`, name, kind, size, addedBy, consent, ...rest }));
+const used = { used: true };
+
 export const PROCESSES: ProcessRecord[] = [
   {
     id: 'onboarding',
@@ -99,9 +137,15 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'arjun-rao', role: 'verifier', laneIds: ['hiring-manager'] },
       { personId: 'farah-aziz', role: 'contributor' },
     ],
-    sources: { read: 4, onHold: 1 },
+    sources: sourcesBy('mei-lin', [
+      ['HR–IT onboarding chat', 'chat', '212 messages, Oct to Dec', given('mei-lin', 'raj-kumar'), used],
+      ['Offer accepted: add to payroll', 'email', '1 thread, 4 emails', given('mei-lin'), used],
+      ['Onboarding SOP v3', 'document', '6 pages', official, used],
+      ['Sales manager voice note', 'audio', '2 min 14 s', given('arjun-rao'), used],
+      ['IT ticket export', 'tickets', '140 rows, last 90 days', waiting('raj-kumar'), { inTasks: 'the IT ticket export' }],
+    ]),
+    companies: [{ id: 'techsupply', name: 'TechSupply', does: 'Delivers laptops' }],
     draft: { number: 3 },
-    consentsFor: [{ personId: 'raj-kumar', source: 'the IT ticket export', due: { date: '2026-12-20', by: 'week' } }],
     steps: [
       { id: 'offer-signed', name: 'Email HR: offer signed', team: 'Hiring manager' },
       { id: 'ask-it-laptop', name: 'Ask IT for laptop on WhatsApp', team: 'HR operations' },
@@ -136,13 +180,23 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'mei-lin', role: 'verifier', laneIds: ['hr-operations'] },
       { personId: 'farah-aziz', role: 'contributor' },
     ],
-    sources: { read: 9, onHold: 1 },
+    sources: sourcesBy('arjun-rao', [
+      ['Hiring guide', 'document', '12 pages', official, used],
+      ['Job advert template', 'document', '2 pages', official, used],
+      ['Interview scorecard', 'document', '1 page', official, used],
+      ['Shortlisting chat', 'chat', '96 messages, Nov', given('arjun-rao', 'farah-aziz'), used],
+      ['Interview booking emails', 'email', '3 threads, 14 emails', given('farah-aziz'), used],
+      ['Rejection email template', 'email', '1 email', official, used],
+      ['Coordinator voice note', 'audio', '3 min 40 s', given('farah-aziz'), used],
+      ['Vacancy tracker', 'document', '38 rows', given('farah-aziz'), used],
+      ['Careers page', 'screenshot', '1 image', official, used],
+      ['HR–IT chat', 'chat', '54 messages, Dec', waiting('mei-lin'), { inTasks: 'your HR–IT chat' }],
+    ]),
     draft: { number: 2 },
     questionsFor: [
       { personId: 'mei-lin', count: 2, pushBacks: 1, due: { date: '2026-12-19' } },
       { personId: 'arjun-rao', count: 2, pushBacks: 0, due: { date: '2026-12-19' } },
     ],
-    consentsFor: [{ personId: 'mei-lin', source: 'your HR–IT chat', due: { date: '2026-12-20', by: 'week' } }],
   },
   {
     id: 'payroll-changes',
@@ -155,7 +209,11 @@ export const PROCESSES: ProcessRecord[] = [
     viewersSeeEvidence: false,
     members: [{ personId: 'mei-lin', role: 'owner' }],
     accessRequests: [{ personId: 'priya-nair', role: 'viewer', due: { date: '2026-12-20' } }],
-    sources: { read: 2, onHold: 1 },
+    sources: sourcesBy('mei-lin', [
+      ['Payroll calendar', 'document', '2 pages', official],
+      ['Month-end voice note', 'audio', '4 min 5 s', given('mei-lin'), { progress: 60 }],
+      ['Emails from the payroll provider', 'email', '2 threads, 9 emails', { type: 'outside' }],
+    ]),
   },
   {
     id: 'expense-claims',
@@ -172,7 +230,14 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'daniel-ong', role: 'approver' },
       { personId: 'priya-nair', role: 'contributor' },
     ],
-    sources: { read: 6, onHold: 0 },
+    sources: sourcesBy('priya-nair', [
+      ['Expense policy', 'document', '8 pages', official, used],
+      ['Claim form', 'document', '1 page', official, used],
+      ['Late claims emails', 'email', '5 threads, 21 emails', given('priya-nair'), used],
+      ['Payment run chat', 'chat', '60 messages, Nov', given('siti-rahman', 'priya-nair'), used],
+      ['Sales claims voice note', 'audio', '1 min 50 s', given('arjun-rao'), used],
+      ['Claims export', 'tickets', '210 rows, last 90 days', official, used],
+    ]),
     draft: { number: 4 },
     steps: [
       { id: 'submit-receipts', name: 'Submit receipts', team: 'Sales' },
@@ -203,7 +268,11 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'priya-nair', role: 'contributor' },
       { personId: 'mei-lin', role: 'viewer' },
     ],
-    sources: { read: 3, onHold: 0 },
+    sources: sourcesBy('omar-hassan', [
+      ['Supplier form', 'document', '3 pages', official, used],
+      ['New supplier emails', 'email', '2 threads, 11 emails', given('omar-hassan'), used],
+      ['Finance checks chat', 'chat', '40 messages, Nov', given('priya-nair'), used],
+    ]),
     draft: { number: 1 },
     questionsFor: [
       { personId: 'priya-nair', count: 1, pushBacks: 0, due: { date: '2026-12-19' } },
@@ -223,7 +292,10 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'daniel-ong', role: 'owner', laneIds: ['hr'] },
       { personId: 'grace-lim', role: 'approver' },
     ],
-    sources: { read: 2, onHold: 0 },
+    sources: sourcesBy('daniel-ong', [
+      ['Conduct policy', 'document', '9 pages', official, used],
+      ['Hearing checklist', 'document', '2 pages', given('grace-lim'), used],
+    ]),
     draft: { number: 2 },
     version: {
       number: 1,

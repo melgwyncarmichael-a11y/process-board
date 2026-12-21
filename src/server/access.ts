@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Capabilities, ProcessSummary, Role } from '@/lib/types';
 import { type GroupRecord, PEOPLE, type Person, type ProcessRecord } from './sample-data';
+import { countsOf } from './source-status';
 
 const membership = (record: ProcessRecord, person: Person) => record.members.find((m) => m.personId === person.id);
 
@@ -59,7 +60,7 @@ export function summaryFor(record: ProcessRecord, person: Person, groups: GroupR
     approver: holder(record, 'approver'),
     role,
     can: capabilitiesFor(record, person),
-    sources,
+    sources: countsOf(sources),
     draft: draft && { number: draft.number, openQuestions: questionsFor.reduce((sum, q) => sum + q.count, 0) },
     version: version && {
       number: version.number,

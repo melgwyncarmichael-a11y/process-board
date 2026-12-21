@@ -114,6 +114,6 @@ export function recordFor(values: NewProcess, owner: Person, records: ProcessRec
       { personId: owner.id, role: 'owner' },
       ...(approverId ? [{ personId: approverId, role: 'approver' as const }] : []),
     ],
-    sources: { read: 0, onHold: 0 },
+    sources: [],
   };
 }

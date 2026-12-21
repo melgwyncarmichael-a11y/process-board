@@ -5,6 +5,7 @@ import type { HomeData } from '@/lib/home';
 import type { Library } from '@/lib/library';
 import type { NewProcessOptions } from '@/lib/new-process';
 import type { SearchResults } from '@/lib/search';
+import type { SourcesView } from '@/lib/sources';
 import type { ProcessSummary } from '@/lib/types';
 import { summaryFor } from './access';
 import { areasFor } from './areas';
@@ -13,6 +14,7 @@ import { homeFor } from './home';
 import { libraryFor } from './library';
 import { optionsFor } from './new-process';
 import { searchFor } from './search';
+import { sourcesFor } from './sources';
 import { getData } from './store';
 import { getViewer } from './viewer';
 
@@ -20,6 +22,8 @@ import { getViewer } from './viewer';
 export interface Api {
   /** A process as the signed-in person may see it, or null if there is no such process. */
   getProcess(id: string): Promise<ProcessSummary | null>;
+  /** A process's sources, or null if this person can't open it or there is no such process. */
+  getSources(processId: string): Promise<SourcesView | null>;
   /** Tasks, processes and activity for the signed-in person. */
   getHome(): Promise<HomeData>;
   /** Processes, steps and people the signed-in person may see. */
@@ -41,6 +45,10 @@ export const api: Api = {
     const { records, groups } = await getData();
     const record = records.find((p) => p.id === id);
     return record ? summaryFor(record, await getViewer(), groups) : null;
+  },
+  async getSources(processId) {
+    const record = (await getData()).records.find((p) => p.id === processId);
+    return record ? sourcesFor(record, await getViewer()) : null;
   },
   async getHome() {
     return homeFor(await getViewer(), (await getData()).records);

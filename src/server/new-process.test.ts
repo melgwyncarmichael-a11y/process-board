@@ -87,7 +87,7 @@ test('the creator owns it, and others get only what the access level allows', ()
     role: 'owner',
     owner: 'Raj Kumar',
     approver: 'Daniel Ong',
-    sources: { read: 0, onHold: 0 },
+    sources: { read: 0, ready: 0, transcribing: 0, onHold: 0 },
   });
   expect(summaryFor(record, person('daniel-ong'))).toMatchObject({ role: 'approver' });
   expect(summaryFor(record, person('mei-lin'))).toMatchObject({ role: 'viewer' });

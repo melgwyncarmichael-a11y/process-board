@@ -28,7 +28,7 @@ export function rowsFor(person: Person, records: ProcessRecord[]): AreaRow[] {
           name: p.name,
           area: p.area,
           stage: stageOf(p),
-          sources: p.sources.read + p.sources.onHold,
+          sources: record.sources.length,
           openQuestions: p.draft?.openQuestions ?? null,
           owner: p.owner,
         },

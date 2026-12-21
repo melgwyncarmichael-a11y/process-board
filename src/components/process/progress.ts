@@ -1,4 +1,4 @@
-import type { GrantedProcess } from '@/lib/types';
+import type { GrantedProcess, SourceCounts } from '@/lib/types';
 
 export type StepId = 'sources' | 'draft' | 'verify' | 'approve' | 'automate';
 export type StepState = 'done' | 'current' | 'future';
@@ -21,6 +21,11 @@ export function currentStep({ draft, version }: GrantedProcess): StepId {
   return draft ? 'draft' : 'sources';
 }
 
+function sourcesStatus({ read, ready, transcribing, onHold }: SourceCounts): string {
+  const parts: [number, string][] = [[read, 'read'], [ready, 'ready'], [transcribing, 'transcribing'], [onHold, 'on hold']];
+  return parts.flatMap(([n, word]) => (n > 0 ? [`${n} ${word}`] : [])).join(', ') || 'None yet';
+}
+
 export function processSteps(p: GrantedProcess): StepItem[] {
   const { draft, sources, version } = p;
   const base = `/p/${p.id}`;
@@ -30,7 +35,7 @@ export function processSteps(p: GrantedProcess): StepItem[] {
   const steps: Omit<StepItem, 'state' | 'title'>[] = [
     {
       id: 'sources',
-      status: `${sources.read} read, ${sources.onHold} on hold`,
+      status: sourcesStatus(sources),
       href: `${base}/sources`,
     },
     {
