@@ -16,7 +16,7 @@ export function GroupSettings({ group: { id, name, area }, removing }: { group: 
         </PageHeading>
         <form action={removeGroup} className={form.actions}>
           <input type="hidden" name="groupId" value={id} />
-          <button type="submit" className={`btn ${styles.remove}`}>
+          <button type="submit" className="btn btn-danger">
             Remove group
           </button>
           <Link href={`/groups/${id}`} className="btn">

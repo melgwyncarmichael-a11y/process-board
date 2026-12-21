@@ -2,7 +2,7 @@ import { MAX_FILES, type NewSource, type SourceProblem } from '@/lib/sources';
 import { summaryFor } from './access';
 import { homeFor } from './home';
 import { PEOPLE } from './sample-data';
-import { addSources } from './source-actions';
+import { addSources, answerConsent, recordPermission, removeSource } from './source-actions';
 import { statusOf } from './source-status';
 import { getData } from './store';
 import { getViewer } from './viewer';
@@ -157,4 +157,134 @@ test('a contributor can, and a made-up process goes to the library', async () =>
   expect((await added())[0].addedBy).toBe('farah-aziz');
   await expect(addSources('made-up', [file()], 'a')).rejects.toThrow('to /p/made-up');
   await expect(addSources('onboarding', 'x' as never, 'b')).rejects.toThrow('to /p/onboarding');
+});
+
+const form = (fields: Record<string, string>) => {
+  const data = new FormData();
+  for (const [key, value] of Object.entries({ processId: 'onboarding', ...fields })) data.append(key, value);
+  return data;
+};
+const BACK = 'to /p/onboarding/sources';
+const statusNow = async (id: string, process = 'onboarding') =>
+  statusOf((await record(process)).sources.find((s) => s.id === id)!);
+
+describe('consent', () => {
+  const answer = (sourceId: string, value: string, more = {}) =>
+    expect(answerConsent(form({ sourceId, answer: value, ...more }))).rejects.toThrow(BACK);
+
+  test('Raj can agree, change his mind, and agree again', async () => {
+    as('raj-kumar');
+    await answer('s5', 'given');
+    expect(await statusNow('s5')).toBe('ready');
+    expect(homeFor(person('raj-kumar'), (await getData()).records).tasks).toEqual([]);
+    await answer('s5', 'refused');
+    expect(await statusNow('s5')).toBe('refused');
+    await answer('s5', 'given');
+    expect(await statusNow('s5')).toBe('ready');
+  });
+
+  test('taking consent back holds a source a draft already used', async () => {
+    as('raj-kumar');
+    await answer('s1', 'refused');
+    expect(await statusNow('s1')).toBe('refused');
+  });
+
+  test.each(['mei-lin', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair'])(
+    '%s cannot answer for Raj, whatever is posted',
+    async (id) => {
+      as(id);
+      await answer('s5', 'given', { personId: 'raj-kumar', viewer: 'raj-kumar' });
+      expect(await statusNow('s5')).toBe('on_hold');
+      expect(jar.size).toBe(0);
+    },
+  );
+
+  test.each([
+    ['s5', 'waiting'],
+    ['s5', 'maybe'],
+    ['s3', 'given'],
+    ['made-up', 'given'],
+  ])('source %s with answer "%s" changes nothing', async (sourceId, value) => {
+    as('raj-kumar');
+    await answer(sourceId, value);
+    expect(jar.size).toBe(0);
+  });
+
+  test('everyone asked must agree, and one no wins', async () => {
+    await addSources('onboarding', [file({ whose: 'colleagues', people: ['raj-kumar', 'siti-rahman'] })], 'a');
+    const { id } = (await added())[0];
+    as('raj-kumar');
+    await answer(id, 'given');
+    expect(await statusNow(id)).toBe('on_hold');
+    as('siti-rahman');
+    await answer(id, 'given');
+    expect(await statusNow(id)).toBe('ready');
+    await answer(id, 'refused');
+    expect(await statusNow(id)).toBe('refused');
+    // Mei's own words may be in it, so she can take hers back too.
+    as('mei-lin');
+    await answer(id, 'refused');
+    as('siti-rahman');
+    await answer(id, 'given');
+    expect(await statusNow(id)).toBe('refused');
+  });
+
+  test('answering for a source that was just removed is quiet', async () => {
+    await expect(removeSource(form({ sourceId: 's5' }))).rejects.toThrow(BACK);
+    as('raj-kumar');
+    await answer('s5', 'given');
+    expect((await record()).sources).toHaveLength(4);
+  });
+});
+
+describe('permission from outside', () => {
+  const start = { values: { note: '' }, errors: {} };
+  const fields = (note: string) => form({ processId: 'payroll-changes', sourceId: 's3', note });
+
+  test('needs a note, then the source is ready and says who recorded it', async () => {
+    for (const note of ['', '  ', '\u200b']) {
+      expect((await recordPermission(start, fields(note))).errors.note).toBe(
+        'Say how they agreed, such as "By email on 2 December".',
+      );
+    }
+    expect((await recordPermission(start, fields('x'.repeat(201)))).errors.note).toBe('Use 200 characters or fewer.');
+    await expect(recordPermission(start, fields(' By  email '))).rejects.toThrow('to /p/payroll-changes/sources');
+    expect(await statusNow('s3', 'payroll-changes')).toBe('ready');
+    const kept = { type: 'outside', note: 'By email', recordedBy: 'mei-lin' };
+    expect((await record('payroll-changes')).sources[2].consent).toEqual(kept);
+    // Already recorded: nothing overwrites it.
+    await expect(recordPermission(start, fields('Someone else'))).rejects.toThrow('sources');
+    expect((await record('payroll-changes')).sources[2].consent).toEqual(kept);
+  });
+
+  test('cannot stand in for a colleague, and needs the right role', async () => {
+    await expect(recordPermission(start, form({ sourceId: 's5', note: 'Raj said yes' }))).rejects.toThrow(BACK);
+    expect(await statusNow('s5')).toBe('on_hold');
+    as('raj-kumar');
+    await expect(recordPermission(start, fields('By email'))).rejects.toThrow('sources');
+    as('mei-lin');
+    expect(await statusNow('s3', 'payroll-changes')).toBe('on_hold');
+  });
+});
+
+describe('removing', () => {
+  const remove = (sourceId: string) => expect(removeSource(form({ sourceId }))).rejects.toThrow(BACK);
+
+  test('a contributor removes only what they added; the owner removes anything', async () => {
+    as('farah-aziz');
+    await addSources('onboarding', [file()], 'a');
+    const { id } = (await added())[0];
+    await remove('s1');
+    expect((await record()).sources).toHaveLength(6);
+    for (const other of ['raj-kumar', 'daniel-ong', 'ben-carter', 'priya-nair']) {
+      as(other);
+      await remove(id);
+    }
+    expect((await record()).sources).toHaveLength(6);
+    as('farah-aziz');
+    await remove(id);
+    as('mei-lin');
+    await remove('s1');
+    expect((await record()).sources.map((s) => s.id)).toEqual(['s2', 's3', 's4', 's5']);
+  });
 });

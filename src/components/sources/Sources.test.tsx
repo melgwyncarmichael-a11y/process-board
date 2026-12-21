@@ -5,9 +5,16 @@ import { PEOPLE, PROCESSES } from '@/server/sample-data';
 import { addSources } from '@/server/source-actions';
 import { sourcesFor } from '@/server/sources';
 import { AddSources } from './AddSources';
+import { RemoveSource } from './RemoveSource';
 import { SourceTable } from './SourceTable';
+import { SourcesView } from './SourcesView';
 
-vi.mock('@/server/source-actions', () => ({ addSources: vi.fn() }));
+vi.mock('@/server/source-actions', () => ({
+  addSources: vi.fn(),
+  answerConsent: vi.fn(),
+  recordPermission: vi.fn(async () => ({ values: { note: '' }, errors: { note: 'Say how they agreed.' } })),
+  removeSource: vi.fn(),
+}));
 
 const person = (id: string) => PEOPLE.find((p) => p.id === id)!;
 const seenBy = (id: string, process = 'onboarding'): View =>
@@ -163,3 +170,76 @@ test('with nobody to ask, says so', async () => {
   expect(screen.getByText(/No one else can open this process yet/)).toBeInTheDocument();
 });
 
+
+const page = (id: string, process = 'onboarding', open: { answering?: string; permitting?: string } = {}) =>
+  render(<SourcesView processId={process} name="Onboarding" view={seenBy(id, process)} {...open} />);
+
+test('Raj is asked first, told who added it and what it is for', () => {
+  page('raj-kumar');
+  const ask = within(screen.getByRole('region', { name: 'Can IT ticket export be used to map Onboarding?' }));
+  expect(ask.getByText(/Mei Lin added it\./)).toBeInTheDocument();
+  expect(ask.getByText(/not for performance reviews/)).toBeInTheDocument();
+  expect(ask.getAllByRole('button').map((b) => b.textContent)).toEqual(['Yes, use it', "No, don't use it"]);
+  // He verifies, so he can't add sources.
+  expect(screen.queryByText('Drop files here')).not.toBeInTheDocument();
+});
+
+test('the owner is not asked for someone else', () => {
+  page('mei-lin');
+  expect(screen.queryByRole('button', { name: 'Yes, use it' })).not.toBeInTheDocument();
+  expect(screen.getByText('Drop files here')).toBeInTheDocument();
+});
+
+test('an answer can be changed later, but only your own', () => {
+  const { unmount } = page('raj-kumar');
+  expect(screen.getByRole('link', { name: 'Change my answer about HR–IT onboarding chat' })).toHaveAttribute(
+    'href',
+    '/p/onboarding/sources?answer=s1',
+  );
+  unmount();
+  const again = page('raj-kumar', 'onboarding', { answering: 's1' });
+  expect(screen.getByRole('region', { name: /Can HR–IT onboarding chat be used/ })).toHaveTextContent('You said yes.');
+  // s4 is Arjun's.
+  again.unmount();
+  page('raj-kumar', 'onboarding', { answering: 's4' });
+  expect(screen.queryByRole('region', { name: /voice note/ })).not.toBeInTheDocument();
+});
+
+test('a viewer sees how many sources there are, and only the ones with their words', () => {
+  const view: View = {
+    ...seenBy('ben-carter'),
+    asked: [{ id: 'x', name: 'Sales chat', addedBy: 'Mei Lin', answer: 'given' }],
+  };
+  render(<SourcesView processId="onboarding" name="Onboarding" view={view} />);
+  expect(screen.getByText('This process has 5 sources. Only people working on it can see what they are.')).toBeInTheDocument();
+  expect(screen.queryByRole('table')).not.toBeInTheDocument();
+  const yours = within(screen.getByRole('list', { name: 'Sources with your words in them' }));
+  expect(yours.getByRole('listitem')).toHaveTextContent('Sales chat You agreed');
+  expect(yours.getByRole('link', { name: 'Change my answer about Sales chat' })).toBeInTheDocument();
+});
+
+test('writing down how someone outside agreed', async () => {
+  page('mei-lin', 'payroll-changes', { permitting: 's3' });
+  const box = screen.getByRole('textbox', { name: 'How did they agree?' });
+  await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+  expect(await screen.findByText('Say how they agreed.')).toBeInTheDocument();
+  expect(box).toHaveFocus();
+  expect(box).toHaveAccessibleDescription(/Say how they agreed\./);
+});
+
+test('no box for a source that needs no such note', () => {
+  page('mei-lin', 'payroll-changes', { permitting: 's1' });
+  expect(screen.queryByRole('textbox', { name: 'How did they agree?' })).not.toBeInTheDocument();
+});
+
+test('removing asks first, and says when a draft used it', () => {
+  const [used, , , , unused] = seenBy('mei-lin').rows!;
+  const { unmount } = render(<RemoveSource processId="onboarding" source={used} />);
+  expect(screen.getByRole('heading', { name: 'Remove HR–IT onboarding chat?' })).toBeInTheDocument();
+  expect(screen.getByText("Draft 3 already used this source. The draft won't change.")).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Keep it' })).toHaveAttribute('href', '/p/onboarding/sources');
+  unmount();
+  render(<RemoveSource processId="onboarding" source={unused} />);
+  expect(screen.queryByText(/already used/)).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Remove it' })).toBeInTheDocument();
+});

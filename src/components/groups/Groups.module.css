@@ -75,9 +75,3 @@
 .danger h2 {
   font-size: 24px;
 }
-
-.remove {
-  border-color: var(--signal-text);
-  background: var(--signal-text);
-  color: var(--paper);
-}

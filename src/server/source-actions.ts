@@ -5,7 +5,9 @@ import { redirect } from 'next/navigation';
 import {
   type AddResult,
   MAX_FILES,
+  MAX_NOTE,
   type NewSource,
+  type PermissionState,
   type SourceProblem,
   TOO_MANY,
   WHOSE,
@@ -17,7 +19,7 @@ import {
 import { capabilitiesFor, roleFor } from './access';
 import { cleanName, hasVisibleText } from './new-process';
 import type { Person, ProcessRecord, SourceRecord } from './sample-data';
-import { colleaguesOn } from './sources';
+import { answerOf, canRemoveSource, colleaguesOn } from './sources';
 import { changeData, getData } from './store';
 import { getViewer } from './viewer';
 
@@ -104,4 +106,70 @@ export async function addSources(processId: string, items: NewSource[], attempt:
     revalidatePath('/', 'layout');
   }
   return { errors };
+}
+
+const text = (form: FormData, field: string) => {
+  const value = form.get(field);
+  return typeof value === 'string' ? value : '';
+};
+
+/** The source a form is about, if this person can open its process. */
+async function sourceIn(form: FormData) {
+  const viewer = await getViewer();
+  const processId = text(form, 'processId');
+  const sourceId = text(form, 'sourceId');
+  const find = (records: ProcessRecord[]) => {
+    const record = records.find((r) => r.id === processId && roleFor(r, viewer));
+    const source = record?.sources.find((s) => s.id === sourceId);
+    return record && source && { record, source };
+  };
+  return { viewer, find, found: find((await getData()).records), back: `/p/${encodeURIComponent(processId)}/sources` };
+}
+
+/** Only ever records the signed-in person's own answer. */
+export async function answerConsent(form: FormData): Promise<void> {
+  const { viewer, find, found, back } = await sourceIn(form);
+  const answer = (['given', 'refused'] as const).find((a) => a === text(form, 'answer'));
+  if (answer && found && answerOf(found.source, viewer)) {
+    await changeData((data) => {
+      // Looked up again, because it may have been removed in the meantime.
+      const source = find(data.records)?.source;
+      const mine = source && answerOf(source, viewer);
+      if (mine) mine.answer = answer;
+    });
+    revalidatePath('/', 'layout');
+  }
+  redirect(back);
+}
+
+/** For someone outside the company, who has no login to answer with. */
+export async function recordPermission(_previous: PermissionState, form: FormData): Promise<PermissionState> {
+  const { viewer, find, found, back } = await sourceIn(form);
+  const needsNote = (source?: SourceRecord) => source?.consent.type === 'outside' && !source.consent.note;
+  if (!found || !canAdd(found.record, viewer) || !needsNote(found.source)) redirect(back);
+
+  const note = cleanName(text(form, 'note'));
+  if (!hasVisibleText(note)) {
+    return { values: { note }, errors: { note: 'Say how they agreed, such as "By email on 2 December".' } };
+  }
+  if (note.length > MAX_NOTE) return { values: { note }, errors: { note: `Use ${MAX_NOTE} characters or fewer.` } };
+
+  await changeData((data) => {
+    const source = find(data.records)?.source;
+    if (source && needsNote(source)) source.consent = { type: 'outside', note, recordedBy: viewer.id };
+  });
+  revalidatePath('/', 'layout');
+  redirect(back);
+}
+
+export async function removeSource(form: FormData): Promise<void> {
+  const { viewer, find, found, back } = await sourceIn(form);
+  if (found && canRemoveSource(found.record, found.source, viewer)) {
+    await changeData((data) => {
+      const now = find(data.records);
+      if (now) now.record.sources = now.record.sources.filter((s) => s !== now.source);
+    });
+    revalidatePath('/', 'layout');
+  }
+  redirect(back);
 }

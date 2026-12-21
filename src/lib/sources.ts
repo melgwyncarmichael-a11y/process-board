@@ -67,6 +67,8 @@ export type NewSource = {
 export type SourceProblem = { field: 'file' | 'whose' | 'people'; text: string };
 export type AddResult = { errors: Record<number, SourceProblem> };
 
+export type PermissionState = { values: { note: string }; errors: { note?: string } };
+
 export const MAX_FILES = 20;
 export const MAX_BYTES = 50_000_000;
 export const MAX_FILE_NAME = 200;

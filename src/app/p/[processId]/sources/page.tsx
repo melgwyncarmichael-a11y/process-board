@@ -8,12 +8,18 @@ export async function generateMetadata({ params }: PageProps<'/p/[processId]/sou
   return processMetadata(processId, 'Sources');
 }
 
-export default async function SourcesPage({ params }: PageProps<'/p/[processId]/sources'>) {
+export default async function SourcesPage({ params, searchParams }: PageProps<'/p/[processId]/sources'>) {
   const { processId } = await params;
+  const { answer, permission } = await searchParams;
+  const one = (value?: string | string[]) => (typeof value === 'string' ? value : undefined);
   const view = await api.getSources(processId);
   return (
     <ProcessFrame processId={processId} viewing="sources">
-      {(p) => view && <SourcesView processId={p.id} name={p.name} view={view} />}
+      {(p) =>
+        view && (
+          <SourcesView processId={p.id} name={p.name} view={view} answering={one(answer)} permitting={one(permission)} />
+        )
+      }
     </ProcessFrame>
   );
 }

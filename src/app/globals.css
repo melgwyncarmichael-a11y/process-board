@@ -71,6 +71,12 @@ svg {
   color: var(--paper);
 }
 
+.btn-danger {
+  border-color: var(--signal-text);
+  background: var(--signal-text);
+  color: var(--paper);
+}
+
 .btn:disabled {
   border-color: var(--line);
   background: var(--paper);

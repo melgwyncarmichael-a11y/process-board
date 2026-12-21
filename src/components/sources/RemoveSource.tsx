@@ -1,0 +1,26 @@
+import Link from 'next/link';
+import { PageHeading } from '@/components/PageHeading';
+import form from '@/components/form/Form.module.css';
+import type { SourceRow } from '@/lib/sources';
+import { removeSource } from '@/server/source-actions';
+
+export function RemoveSource({ processId, source }: { processId: string; source: SourceRow }) {
+  return (
+    <>
+      <PageHeading title={`Remove ${source.name}?`}>
+        <p>It goes for everyone working on this process.</p>
+        {source.usedBy && <p>Draft {source.usedBy} already used this source. The draft won&apos;t change.</p>}
+      </PageHeading>
+      <form action={removeSource} className={form.actions}>
+        <input type="hidden" name="processId" value={processId} />
+        <input type="hidden" name="sourceId" value={source.id} />
+        <button type="submit" className="btn btn-danger">
+          Remove it
+        </button>
+        <Link href={`/p/${processId}/sources`} className="btn">
+          Keep it
+        </Link>
+      </form>
+    </>
+  );
+}
