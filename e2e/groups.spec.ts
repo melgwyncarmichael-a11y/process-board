@@ -10,6 +10,8 @@ const MINE = '/groups/new-starters-sample';
 const HIDDEN = '/groups/people-cases-sample';
 
 async function checkLayout(page: Page) {
+  // After a click, Next.js shows the page a moment before it sets the tab title.
+  await expect(page).toHaveTitle(/ · Process board$|^Process board$/);
   for (const width of [400, 700, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const overflow = await page.evaluate(
