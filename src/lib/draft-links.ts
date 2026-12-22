@@ -12,6 +12,11 @@ export function draftLinks(processId: string, list: boolean) {
       const at = href(list, step);
       return `${at}${mode ? `${at.includes('?') ? '&' : '?'}${mode}=${encodeURIComponent(id)}` : ''}#q-${id}`;
     },
+    /** This draft beside an earlier one. */
+    compare: (earlier: number, asList = list) => {
+      const at = href(asList);
+      return `${at}${at.includes('?') ? '&' : '?'}compare=${earlier}`;
+    },
     back: (id: string) => `${href(list)}#${placeId(id)}`,
   };
 }

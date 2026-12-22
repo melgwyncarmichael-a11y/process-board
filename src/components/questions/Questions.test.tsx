@@ -40,7 +40,7 @@ test('yours first, each with its type, step, reason and quotes', () => {
   show('arjun-rao');
   expect(screen.getByRole('heading', { level: 2, name: "The AI's questions (4 open)" })).toBeInTheDocument();
   expect(screen.getByText('2 are for you. People working on Recruitment see your answers and your name.')).toBeInTheDocument();
-  const cards = screen.getAllByRole('article');
+  const cards = within(screen.getByRole('region', { name: /^The AI's questions/ })).getAllByRole('article');
   expect(cards.map((c) => c.textContent!.match(/^(.*?)On: /)![1].trim())).toEqual(['Gap', 'Outside company?', 'Push back', 'Gap']);
   expect(cards[0]).toHaveTextContent('“Two of these are too junior. Can you send me three more?” Shortlisting chat, 13 Nov, 09:05');
   expect(cards[0]).not.toHaveTextContent('For Arjun');

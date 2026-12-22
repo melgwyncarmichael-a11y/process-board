@@ -1,11 +1,10 @@
 import Link from 'next/link';
-import { type DraftMap, type Evidence, around } from '@/lib/map';
-import { ConfidenceTag } from './ConfidenceTag';
-import { type DraftLinks, placeId } from '@/lib/draft-links';
+import { type Evidence, around } from '@/lib/map';
+import { ChangeMark, ConfidenceTag } from './ConfidenceTag';
+import { placeId } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { Neighbours } from './Neighbours';
-
-type Props = { draft: DraftMap; chosen?: string; links: DraftLinks };
+import type { StepsProps } from './ProcessMap';
 
 /** Such as "From: HR–IT onboarding chat, 2 Dec, 11:40, and 1 more". */
 function From({ evidence }: { evidence: Evidence[] }) {
@@ -22,22 +21,28 @@ function From({ evidence }: { evidence: Evidence[] }) {
 }
 
 /** Everything the map says, in words. */
-export function StepsList({ draft, chosen, links }: Props) {
+export function StepsList({ draft, chosen, links, compared }: StepsProps) {
   return (
-    <ol className={styles.list} aria-label="Steps">
+    <ol className={styles.list} aria-label={compared ? `Steps in draft ${draft.number}` : 'Steps'}>
       {draft.steps.map((step, i) => {
         const row = draft.rows.find((r) => r.id === step.rowId)!;
+        const tag = compared?.tags[step.id];
+        const name = `${i + 1}. ${step.name}`;
         const { after, backFrom, backTo } = around(draft, step.id);
         return (
           <li key={step.id}>
-            <Link
-              id={placeId(step.id)}
-              href={links.step(step.id)}
-              className={styles.stepLink}
-              aria-current={step.id === chosen ? 'true' : undefined}
-            >
-              {i + 1}. {step.name}
-            </Link>
+            {links ? (
+              <Link
+                id={placeId(step.id)}
+                href={links.step(step.id)}
+                className={styles.stepLink}
+                aria-current={step.id === chosen ? 'true' : undefined}
+              >
+                {name}
+              </Link>
+            ) : (
+              <b>{name}</b>
+            )}
             <p>
               {row.name}
               {row.outside && ' (outside company)'}
@@ -48,6 +53,7 @@ export function StepsList({ draft, chosen, links }: Props) {
               <Neighbours short label="Can come back from" list={backFrom} links={links} />
               <Neighbours short label="Can go back to" list={backTo} links={links} />
               <From evidence={step.evidence} />
+              {tag && <ChangeMark tag={tag} />}
               <ConfidenceTag level={step.confidence.level} />
               {step.hasQuestion && <p className={styles.slow}>The AI has a question</p>}
             </div>

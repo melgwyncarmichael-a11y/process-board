@@ -137,7 +137,11 @@
   text-decoration: none;
 }
 
-.card:hover {
+.still {
+  cursor: default;
+}
+
+a.card:hover {
   background: var(--grey);
 }
 
@@ -178,7 +182,7 @@
   white-space: nowrap;
 }
 
-.noEvidence {
+.solid {
   background: var(--ink);
   color: var(--paper);
 }

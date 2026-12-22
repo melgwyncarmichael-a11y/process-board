@@ -1,0 +1,89 @@
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  align-items: flex-start;
+}
+
+.columns > * {
+  flex: 3 1 480px;
+  min-width: 0;
+}
+
+.columns > .aside {
+  flex: 2 1 280px;
+}
+
+.aside {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 10px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.changes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changes li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.pair {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+}
+
+.pair h3 {
+  font-size: 16px;
+}
+
+.side {
+  margin-bottom: 4px;
+  color: var(--mute);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.draft {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.draft > * {
+  max-width: 100%;
+}
+
+.draft > section,
+.draft > ol {
+  width: 100%;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.plan {
+  max-width: 640px;
+  margin: 0;
+  padding-left: 20px;
+}

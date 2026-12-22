@@ -1,13 +1,21 @@
 import Link from 'next/link';
 import { ICONS, ICON_SIZE } from '@/components/icons';
+import type { ChangeTags } from '@/lib/changes';
 import { type DraftMap, around, isSlow } from '@/lib/map';
 import { CARD, NAMES_WIDTH, layoutMap } from '@/lib/map-layout';
-import { CONFIDENCE, ConfidenceTag } from './ConfidenceTag';
+import { ChangeMark, CONFIDENCE, ConfidenceTag } from './ConfidenceTag';
 import { type DraftLinks, placeId } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { ScrollBox } from './ScrollBox';
 
-type Props = { draft: DraftMap; chosen?: string; links: DraftLinks };
+export type StepsProps = {
+  draft: DraftMap;
+  chosen?: string;
+  /** Without links the steps can't be opened. */
+  links?: DraftLinks;
+  /** When two drafts share the page: what changed, by step. */
+  compared?: { tags: ChangeTags };
+};
 
 /** What the picture shows about a step, for people who can't see it. */
 function inWords(draft: DraftMap, id: string): string {
@@ -25,12 +33,13 @@ function inWords(draft: DraftMap, id: string): string {
     .join(', ');
 }
 
-export function ProcessMap({ draft, chosen, links }: Props) {
+export function ProcessMap({ draft, chosen, links, compared }: StepsProps) {
   const { rows, steps, arrows } = draft;
   const layout = layoutMap(rows, steps, arrows);
   const shade = (i: number) => (i % 2 ? styles.white : styles.grey);
+  const marker = (kind: string) => `${kind}-${draft.number}`;
   return (
-    <ScrollBox label="Map">
+    <ScrollBox label={compared ? `Map of draft ${draft.number}` : 'Map'}>
       <div className={styles.canvas} style={{ width: layout.width, height: layout.height }}>
         {layout.rows.map((row, i) => (
           <div
@@ -45,7 +54,7 @@ export function ProcessMap({ draft, chosen, links }: Props) {
             {['line', 'slowLine'].map((kind) => (
               <marker
                 key={kind}
-                id={kind}
+                id={marker(kind)}
                 className={styles[kind]}
                 orient="auto"
                 markerWidth="10"
@@ -66,7 +75,7 @@ export function ProcessMap({ draft, chosen, links }: Props) {
                 className={styles[kind]}
                 data-slow={isSlow(arrow)}
                 d={`M${points.map((p) => p.join(' ')).join('L')}`}
-                markerEnd={`url(#${kind})`}
+                markerEnd={`url(#${marker(kind)})`}
               />
             );
           })}
@@ -99,28 +108,46 @@ export function ProcessMap({ draft, chosen, links }: Props) {
           ))}
         </div>
         <ol className={styles.cards}>
-          {layout.cards.map(({ id, x, y }, i) => (
-            <li key={id} style={{ left: x, top: y, width: CARD.width, height: CARD.height }}>
-              <Link
-                id={placeId(id)}
-                href={links.step(id)}
-                className={`${styles.card} ${steps[i].hasQuestion ? styles.asks : ''}`}
-                aria-current={id === chosen ? 'true' : undefined}
-                title={steps[i].name}
-              >
-                <span className={styles.cardName}>{steps[i].name}</span>
-                <span className="visually-hidden">, {inWords(draft, id)}</span>
-              </Link>
-              <span className={styles.onCard} aria-hidden="true">
-                <ConfidenceTag level={steps[i].confidence.level} />
-              </span>
-              {steps[i].hasQuestion && (
-                <span className={styles.mark} aria-hidden="true">
-                  ?
+          {layout.cards.map(({ id, x, y }, i) => {
+            const { name, hasQuestion, confidence } = steps[i];
+            const tag = compared?.tags[id];
+            const words = (
+              <>
+                <span className={styles.cardName}>{name}</span>
+                <span className="visually-hidden">
+                  , {inWords(draft, id)}
+                  {tag && `, ${tag.toLowerCase()}`}
                 </span>
-              )}
-            </li>
-          ))}
+              </>
+            );
+            return (
+              <li key={id} style={{ left: x, top: y, width: CARD.width, height: CARD.height }}>
+                {links ? (
+                  <Link
+                    id={placeId(id)}
+                    href={links.step(id)}
+                    className={`${styles.card} ${hasQuestion ? styles.asks : ''}`}
+                    aria-current={id === chosen ? 'true' : undefined}
+                    title={name}
+                  >
+                    {words}
+                  </Link>
+                ) : (
+                  <div className={`${styles.card} ${styles.still}`} title={name}>
+                    {words}
+                  </div>
+                )}
+                <span className={styles.onCard} aria-hidden="true">
+                  {tag ? <ChangeMark tag={tag} /> : <ConfidenceTag level={confidence.level} />}
+                </span>
+                {hasQuestion && (
+                  <span className={styles.mark} aria-hidden="true">
+                    ?
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ol>
       </div>
     </ScrollBox>

@@ -1,16 +1,31 @@
 import Link from 'next/link';
-import { ICONS, ICON_SIZE } from '@/components/icons';
 import { PageHeading } from '@/components/PageHeading';
 import { type DraftMap, type DraftView, isSlow } from '@/lib/map';
+import { CompareDrafts } from '@/components/changes/CompareDrafts';
+import { GuideAndPeople } from '@/components/changes/GuideAndPeople';
+import { WhatChanged } from '@/components/changes/WhatChanged';
+import changes from '@/components/changes/Changes.module.css';
 import { Questions } from '@/components/questions/Questions';
 import { MoveFocus } from './MoveFocus';
 import { ProcessMap } from './ProcessMap';
 import { StepBox } from './StepBox';
 import { StepsList } from './StepsList';
-import { type DraftLinks, draftLinks } from '@/lib/draft-links';
+import { ViewSwitch } from './ViewSwitch';
+import { changesBetween } from '@/lib/changes';
+import { draftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 
-type Props = { processId: string; name: string; view: DraftView; list?: boolean; step?: string; ask?: string; answer?: string };
+type Props = {
+  processId: string;
+  name: string;
+  view: DraftView;
+  list?: boolean;
+  step?: string;
+  ask?: string;
+  answer?: string;
+  /** From the address: the number of the draft to compare with. */
+  compare?: string;
+};
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -30,29 +45,7 @@ function summary({ rows, steps, arrows }: DraftMap): string {
     .join(' ');
 }
 
-function ViewSwitch({ list, step, links }: { list: boolean; step?: string; links: DraftLinks }) {
-  const views = [
-    { name: 'Map', asList: false, Icon: ICONS.map },
-    { name: 'Steps list', asList: true, Icon: ICONS.stepsList },
-  ];
-  return (
-    <nav aria-label="View" className={styles.switch}>
-      {views.map(({ name, asList, Icon }) => (
-        <Link
-          key={name}
-          href={links.view(asList, step)}
-          className={`btn ${asList === list ? 'btn-primary' : ''}`}
-          aria-current={asList === list ? 'true' : undefined}
-        >
-          <Icon size={ICON_SIZE.button} />
-          {name}
-        </Link>
-      ))}
-    </nav>
-  );
-}
-
-export function DraftPageView({ processId, name, view, list = false, step, ask, answer }: Props) {
+export function DraftPageView({ processId, name, view, list = false, step, ask, answer, compare }: Props) {
   if (!view.canSee) {
     return (
       <PageHeading title={`${name}: draft`}>
@@ -72,17 +65,35 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
       </PageHeading>
     );
   }
-  const { draft, questions } = view;
+  const { draft, questions, previous, copyOf, differences, goBack } = view;
   const links = draftLinks(processId, list);
+  if (previous && compare === String(previous.number)) {
+    return <CompareDrafts {...{ processId, name, draft, previous, goBack, list, links }} />;
+  }
   const chosen = draft.steps.find((s) => s.id === step)?.id;
+  const hasPairs = differences.shown.length + differences.hidden > 0;
   const Steps = list ? StepsList : ProcessMap;
   return (
     <>
       <PageHeading
         title={`${name}, draft ${draft.number}`}
-        action={<ViewSwitch list={list} step={chosen} links={links} />}
+        action={
+          <div className={changes.buttons}>
+            {previous && (
+              <Link href={links.compare(previous.number)} className="btn">
+                Compare with draft {previous.number}
+              </Link>
+            )}
+            <ViewSwitch list={list} href={(asList) => links.view(asList, chosen)} />
+          </div>
+        }
       >
         <p>{summary(draft)}</p>
+        {copyOf && (
+          <p>
+            A copy of draft {copyOf.number}. {copyOf.by} went back to it on {copyOf.at}.
+          </p>
+        )}
       </PageHeading>
       <Steps draft={draft} chosen={chosen} links={links} />
       {chosen && (
@@ -97,17 +108,25 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
       )}
       <MoveFocus step={chosen} />
       {/* After MoveFocus, so that opening a question wins. */}
-      <Questions
-        processId={processId}
-        name={name}
-        draftNumber={draft.number}
-        view={questions}
-        list={list}
-        links={links}
-        chosen={chosen}
-        ask={ask}
-        answer={answer}
-      />
+      <div className={changes.columns}>
+        <Questions
+          processId={processId}
+          name={name}
+          draftNumber={draft.number}
+          view={questions}
+          list={list}
+          links={links}
+          chosen={chosen}
+          ask={ask}
+          answer={answer}
+        />
+        {(previous || hasPairs) && (
+          <div className={changes.aside}>
+            {previous && <WhatChanged changes={changesBetween(previous, draft)} links={links} number={draft.number} />}
+            {hasPairs && <GuideAndPeople processId={processId} differences={differences} links={links} />}
+          </div>
+        )}
+      </div>
     </>
   );
 }
