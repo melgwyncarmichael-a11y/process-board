@@ -65,7 +65,6 @@ test('every state fits and passes axe', async ({ page, context }) => {
   }
   await page.goto('/p/payroll-changes/draft');
   await checkLayout(page, 'Draft · Payroll changes');
-  await as(context, 'arjun-rao');
   await page.goto('/p/recruitment/draft?step=check-shortlist');
   await checkLayout(page, 'Draft · Recruitment');
   await as(context, 'ben-carter');
