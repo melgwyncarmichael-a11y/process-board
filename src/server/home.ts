@@ -4,6 +4,7 @@ import type { GrantedProcess } from '@/lib/types';
 import { type Due, agoLabel, dueLabel } from '@/lib/when';
 import { summaryFor } from './access';
 import { ACTIVITY, PEOPLE, PROCESSES, type Person, type ProcessRecord, SAMPLE_NOW } from './sample-data';
+import { answerNow } from './source-status';
 
 type Visible = { record: ProcessRecord; process: GrantedProcess };
 type DatedTask = Omit<Task, 'due'> & { due: Due };
@@ -82,8 +83,9 @@ export function tasksOn({ record, process: p }: Visible, person: Person, now: Da
 
   for (const source of record.sources) {
     if (source.consent.type !== 'people') continue;
-    for (const { answer, due } of mine(source.consent.people)) {
-      if (answer !== 'waiting' || !due) continue;
+    for (const asked of mine(source.consent.people)) {
+      const { due } = asked;
+      if (answerNow(asked, source.visible) !== 'waiting' || !due) continue;
       tasks.push({
         id: `${id}-consent-${source.id}`,
         kind: 'consent',
@@ -108,7 +110,7 @@ function summarise(total: number, blocking: number): string {
 }
 
 /** Home for one person. Everything starts from `visible`, so nothing else can slip in. */
-export function homeFor(person: Person, records = PROCESSES, now = SAMPLE_NOW): HomeData {
+export function homeFor(person: Person, records = PROCESSES, now = SAMPLE_NOW, activity = ACTIVITY): HomeData {
   const visible: Visible[] = records.flatMap((record) => {
     const process = summaryFor(record, person);
     return process.access === 'granted' ? [{ record, process }] : [];
@@ -140,9 +142,9 @@ export function homeFor(person: Person, records = PROCESSES, now = SAMPLE_NOW): 
     tasks,
     yours,
     canView: items.filter((p) => p.role === 'viewer'),
-    activity: ACTIVITY.flatMap((a) => {
+    activity: activity.flatMap((a) => {
       const process = visible.find((v) => v.process.id === a.processId)?.process;
-      if (!process) return [];
+      if (!process || (a.evidenceOnly && !process.can.canViewEvidence)) return [];
       const full = process.can.canComment;
       return [
         {

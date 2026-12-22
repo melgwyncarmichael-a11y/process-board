@@ -1,6 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
-import { GROUPS, type GroupRecord, PROCESSES, type ProcessRecord } from './sample-data';
+import { ACTIVITY, type ActivityRecord, GROUPS, type GroupRecord, PROCESSES, type ProcessRecord } from './sample-data';
 
 /**
  * Each browser gets its own copy of the sample data the first time it changes something,
@@ -12,6 +12,8 @@ export const MAX_STORES = 200;
 export type Data = {
   records: ProcessRecord[];
   groups: GroupRecord[];
+  /** Newest first. */
+  activity: ActivityRecord[];
   /** What each sent form made, so sending the same form twice makes one thing. */
   attempts: Map<string, string>;
 };
@@ -20,7 +22,7 @@ export type Data = {
 const shared = globalThis as typeof globalThis & { processBoardStores?: Map<string, Data> };
 const stores = (shared.processBoardStores ??= new Map());
 
-const sample = (): Data => ({ records: PROCESSES, groups: GROUPS, attempts: new Map() });
+const sample = (): Data => ({ records: PROCESSES, groups: GROUPS, activity: ACTIVITY, attempts: new Map() });
 
 async function currentStore(): Promise<Data | undefined> {
   return stores.get((await cookies()).get(STORE_COOKIE)?.value ?? '');

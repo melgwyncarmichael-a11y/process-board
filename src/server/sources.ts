@@ -1,19 +1,23 @@
 import 'server-only';
-import type { Answer, SourceRow, SourcesView } from '@/lib/sources';
+import { LABELS, PRIVATE, sentenceCase, stillHidden } from '@/lib/privacy';
+import type { Answer, Asked, SourceRow, SourcesView } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
 import { PEOPLE, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
-import { statusOf } from './source-status';
+import { answerNow, isCovered, needsPermission, statusOf } from './source-status';
 
 const nameOf = (id: string) => PEOPLE.find((p) => p.id === id)!.name;
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
 
-function consentText({ consent }: SourceRecord, viewer: Person): string {
+function consentText({ consent, visible }: SourceRecord, viewer: Person): string {
   if (consent.type === 'not_needed') return 'Not needed: official document';
   if (consent.type === 'outside') {
-    return consent.note ? `Agreed, recorded by ${nameOf(consent.recordedBy!)}` : 'Waiting: say how they agreed';
+    if (!consent.note) return 'Waiting: say how they agreed';
+    return needsPermission(consent, visible)
+      ? 'Waiting: ask them again'
+      : `Agreed, recorded by ${nameOf(consent.recordedBy!)}`;
   }
   const who = (answer: Answer) =>
-    consent.people.filter((p) => p.answer === answer).map((p) => (p.personId === viewer.id ? 'you' : nameOf(p.personId)));
+    consent.people.filter((p) => answerNow(p, visible) === answer).map((p) => (p.personId === viewer.id ? 'you' : nameOf(p.personId)));
 
   const refused = who('refused');
   if (refused.length > 0) return `${list.format(refused).replace(/^you/, 'You')} said no`;
@@ -36,27 +40,95 @@ export function canRemoveSource(record: ProcessRecord, source: SourceRecord, per
   return role === 'owner' || (role === 'contributor' && source.addedBy === person.id);
 }
 
+/** Such as '1 name and 3 phone numbers hidden'. */
+function personalIn(source: SourceRecord): SourceRow['personal'] {
+  const { found, visible = [] } = source;
+  const isVisible = (kind: string) => visible.some((v) => v.what === kind);
+  if (!found) {
+    const status = statusOf(source);
+    const hidden =
+      source.progress !== undefined
+        ? 'Checked after transcript'
+        : status === 'on_hold' || status === 'refused'
+          ? 'Not read yet'
+          : 'Not checked yet';
+    return { hidden, ...shownAnyway(source) };
+  }
+  if (found.length === 0) return { hidden: 'None found', ...shownAnyway(source) };
+  const words = (items: typeof found) => list.format(items.map((f) => f.text));
+  const hidden = found.filter((f) => !isVisible(f.hides));
+  const shown = found.filter((f) => isVisible(f.hides));
+  return {
+    hidden: hidden.length > 0 ? `${words(hidden)} hidden` : '',
+    ...(shown.length > 0 ? { visible: `${words(shown)} visible to the AI` } : shownAnyway(source)),
+  };
+}
+
+/** Visible to the AI if it turns up, though none was found. */
+const shownAnyway = ({ visible = [] }: SourceRecord) =>
+  visible.length > 0 ? { visible: `${sentenceCase(list.format(visible.map((v) => PRIVATE[v.what])))} visible to the AI` } : {};
+
+export const visibleKey = ({ visible = [] }: SourceRecord) => visible.map((v) => v.id).join(' ');
+
+function askedAbout(source: SourceRecord, person: Person): Asked[] {
+  const mine = answerOf(source, person);
+  if (!mine) return [];
+  const { id, name, addedBy, visible = [] } = source;
+  const answer = answerNow(mine, visible);
+  return [
+    {
+      id,
+      name,
+      addedBy: nameOf(addedBy),
+      answer,
+      before: mine.answer === 'given' && answer === 'waiting',
+      shows: visible.map((v) => ({
+        label: PRIVATE[v.what],
+        by: nameOf(v.by),
+        reason: v.reason,
+        isNew: !isCovered(mine.covers, [v]),
+      })),
+      hidden: stillHidden(visible.map((v) => v.what)),
+      visible: visibleKey(source),
+    },
+  ];
+}
+
 /** null without access to the process. */
 export function sourcesFor(record: ProcessRecord, person: Person): SourcesView | null {
   if (!roleFor(record, person)) return null;
   const can = capabilitiesFor(record, person);
 
   const row = (source: SourceRecord): SourceRow => {
-    const { id, name, kind, size, consent, progress, used } = source;
+    const { id, name, kind, size, consent, progress, used, excerpt, visible = [] } = source;
     const mine = answerOf(source, person);
+    const permission = consent.type === 'outside' && needsPermission(consent, visible);
     return {
       id,
       name,
       kind,
       size,
       consent: consentText(source, person),
-      note: consent.type === 'outside' ? consent.note : undefined,
+      note: consent.type === 'outside' && !permission ? consent.note : undefined,
       status: statusOf(source),
       progress,
-      canChangeAnswer: Boolean(mine && mine.answer !== 'waiting'),
-      canRecordPermission: can.canAddSources && consent.type === 'outside' && !consent.note,
-      canRemove: canRemoveSource(record, source, person),
+      canChangeAnswer: Boolean(mine && answerNow(mine, visible) !== 'waiting'),
+      canRecordPermission: can.canAddSources && permission,
+      canManage: canRemoveSource(record, source, person),
       usedBy: used ? record.draft?.number : undefined,
+      personal: personalIn(source),
+      preview: excerpt?.map((line) =>
+        line.map((part) =>
+          typeof part === 'string'
+            ? part
+            : { label: part.label, visible: visible.some((v) => v.what === LABELS[part.label]) },
+        ),
+      ),
+      visible: Object.fromEntries(visible.map((v) => [v.what, { by: nameOf(v.by), reason: v.reason }])),
+      visibleKey: visibleKey(source),
+      asksAgain:
+        consent.type === 'outside' ||
+        (consent.type === 'people' && consent.people.some((p) => p.answer !== 'refused' && p.personId !== person.id)),
     };
   };
 
@@ -64,10 +136,7 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
     total: record.sources.length,
     rows: can.canViewEvidence ? record.sources.map(row) : null,
     companies: can.canViewEvidence ? (record.companies ?? []) : null,
-    asked: record.sources.flatMap((source) => {
-      const mine = answerOf(source, person);
-      return mine ? [{ id: source.id, name: source.name, addedBy: nameOf(source.addedBy), answer: mine.answer }] : [];
-    }),
+    asked: record.sources.flatMap((source) => askedAbout(source, person)),
     canAdd: can.canAddSources,
     colleagues: can.canAddSources
       ? colleaguesOn(record, person).map((p) => ({ id: p.id, label: `${p.name}, ${p.job}` }))

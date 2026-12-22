@@ -11,7 +11,7 @@ export async function generateMetadata({ params }: PageProps<'/p/[processId]/sou
 export default async function RemoveSourcePage({ params }: PageProps<'/p/[processId]/sources/[sourceId]/remove'>) {
   const { processId, sourceId } = await params;
   const view = await api.getSources(processId);
-  const source = view?.rows?.find((r) => r.id === sourceId && r.canRemove);
+  const source = view?.rows?.find((r) => r.id === sourceId && r.canManage);
   // Without access to the process, ProcessFrame answers, the same as on every other page.
   if (view && !source) notFound();
   return (

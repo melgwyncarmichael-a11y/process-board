@@ -1,4 +1,5 @@
 import { MAX_NAME } from './new-process';
+import type { Label, Private } from './privacy';
 
 /** In the order people choose from. */
 export const KINDS = {
@@ -32,13 +33,37 @@ export type SourceRow = {
   /** This person was asked, and has answered. */
   canChangeAnswer: boolean;
   canRecordPermission: boolean;
-  canRemove: boolean;
+  /** Remove it, or change what the AI sees in it. */
+  canManage: boolean;
   /** The draft that used it. */
   usedBy?: number;
+  /** Personal data in it, in words: what is hidden, and what the AI can see. */
+  personal: { hidden: string; visible?: string };
+  /** What the AI would see, line by line. Hidden words are only ever a label. */
+  preview?: (string | { label: Label; visible: boolean })[][];
+  /** For each thing the AI can see: who chose that, and why. */
+  visible: Partial<Record<Private, Shown>>;
+  visibleKey: string;
+  /** Turning something off would mean asking someone again. */
+  asksAgain: boolean;
 };
 
+export type Shown = { by: string; reason: string };
+
 /** A source with this person's words in it. */
-export type Asked = { id: string; name: string; addedBy: string; answer: Answer };
+export type Asked = {
+  id: string;
+  name: string;
+  addedBy: string;
+  /** A yes that no longer covers everything the AI can see counts as waiting. */
+  answer: Answer;
+  /** They said yes before that. */
+  before: boolean;
+  shows: (Shown & { label: string; isNew: boolean })[];
+  hidden: string;
+  /** Sent back with the answer, so a yes only counts for what was on the page. */
+  visible: string;
+};
 export type Company = { id: string; name: string; does: string };
 export type Colleague = { id: string; label: string };
 

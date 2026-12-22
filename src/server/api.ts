@@ -51,7 +51,8 @@ export const api: Api = {
     return record ? sourcesFor(record, await getViewer()) : null;
   },
   async getHome() {
-    return homeFor(await getViewer(), (await getData()).records);
+    const { records, activity } = await getData();
+    return homeFor(await getViewer(), records, undefined, activity);
   },
   async search(query) {
     return searchFor(await getViewer(), query, (await getData()).records);

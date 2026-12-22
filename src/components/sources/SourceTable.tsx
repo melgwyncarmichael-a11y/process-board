@@ -20,7 +20,7 @@ function Row({ row, base }: { row: SourceRow; base: string }) {
     <tr>
       <th scope="row" className={styles.name}>
         {row.name} <span className={`${form.hint} ${styles.line}`}>{row.size}</span>
-        {row.canRemove && (
+        {row.canManage && (
           <Link href={`${base}/${row.id}/remove`} className={styles.link}>
             Remove{' '}<span className="visually-hidden">{row.name}</span>
           </Link>

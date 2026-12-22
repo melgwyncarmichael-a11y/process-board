@@ -1,4 +1,5 @@
 import 'server-only';
+import type { Label, Private } from '@/lib/privacy';
 import type { Answer, SourceKind } from '@/lib/sources';
 import type { AccessLevel, Role, VersionStatus } from '@/lib/types';
 import type { Due } from '@/lib/when';
@@ -8,6 +9,9 @@ import type { Due } from '@/lib/when';
 /** The sample data is frozen at this moment, so "Today" and "10 min ago" always make sense. */
 export const SAMPLE_NOW_TEXT = '2026-12-18T09:30:00+08:00';
 export const SAMPLE_NOW = new Date(SAMPLE_NOW_TEXT);
+
+/** When someone who is asked now should have answered by. */
+export const ASK_BY = { date: '2026-12-25' };
 
 export const COMPANY = 'Harbourline Services';
 
@@ -37,17 +41,26 @@ export type SourceRecord = {
   size: string;
   addedBy: string;
   consent:
-    | { type: 'people'; people: { personId: string; answer: Answer; due?: Due }[] }
+    | { type: 'people'; people: { personId: string; answer: Answer; due?: Due; covers?: Private[] }[] }
     /** Someone outside the company: on hold until a note says how they agreed. */
-    | { type: 'outside'; note?: string; recordedBy?: string }
+    | { type: 'outside'; note?: string; recordedBy?: string; covers?: Private[] }
     | { type: 'not_needed' };
   /** Turning speech into text, 0 to 100. */
   progress?: number;
   /** A draft has read it. */
   used?: boolean;
+  /** Personal data in it. Missing means nobody has looked yet; empty means there is none. */
+  found?: { hides: Private; text: string }[];
+  /** A few lines, with a label wherever something is hidden. */
+  excerpt?: ExcerptPart[][];
+  /** What someone chose to let the AI see. */
+  visible?: VisibleRecord[];
   /** What tasks call it, if not its name. */
   inTasks?: string;
 };
+
+export type ExcerptPart = string | { label: Label };
+export type VisibleRecord = { id: string; what: Private; by: string; reason: string };
 
 export type CompanyRecord = { id: string; name: string; does: string };
 
@@ -88,6 +101,8 @@ export type ActivityRecord = {
   /** For comments: what was said, and the wording for viewers, who don't see comments or draft steps. */
   comment?: string;
   viewerText?: string;
+  /** Only for people who can see the process's sources. */
+  evidenceOnly?: boolean;
 };
 
 export const PEOPLE: Person[] = [
@@ -117,7 +132,19 @@ const official: SourceRecord['consent'] = { type: 'not_needed' };
 type Listed = [name: string, kind: SourceKind, size: string, consent: SourceRecord['consent'], rest?: Partial<SourceRecord>];
 const sourcesBy = (addedBy: string, list: Listed[]): SourceRecord[] =>
   list.map(([name, kind, size, consent, rest], i) => ({ id: `s${i + 1}`, name, kind, size, addedBy, consent, ...rest }));
-const used = { used: true };
+
+/** `{NAME}` and the like in a line become labels. */
+const parts = (line: string): ExcerptPart[] =>
+  line
+    .split(/(\{[A-Z]+\})/)
+    .filter(Boolean)
+    .map((part) => (part[0] === '{' ? { label: part.slice(1, -1) as Label } : part));
+type Found = Partial<Record<Private, string>>;
+const checked = (found: Found, ...lines: string[]): Partial<SourceRecord> => ({
+  found: Object.entries(found).map(([hides, text]) => ({ hides: hides as Private, text })),
+  excerpt: lines.map(parts),
+});
+const used = (found: Found, ...lines: string[]) => ({ used: true, ...checked(found, ...lines) });
 
 export const PROCESSES: ProcessRecord[] = [
   {
@@ -138,10 +165,37 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'farah-aziz', role: 'contributor' },
     ],
     sources: sourcesBy('mei-lin', [
-      ['HR–IT onboarding chat', 'chat', '212 messages, Oct to Dec', given('mei-lin', 'raj-kumar'), used],
-      ['Offer accepted: add to payroll', 'email', '1 thread, 4 emails', given('mei-lin'), used],
-      ['Onboarding SOP v3', 'document', '6 pages', official, used],
-      ['Sales manager voice note', 'audio', '2 min 14 s', given('arjun-rao'), used],
+      [
+        'HR–IT onboarding chat', 'chat', '212 messages, Oct to Dec', given('mei-lin', 'raj-kumar'),
+        used(
+          { names: '1 name', contact: '3 phone numbers' },
+          '[02/12 09:14] Mei (HR): Hi Raj, new joiner {NAME} starts Monday, sales team. Laptop pls',
+          '[02/12 11:40] Raj (IT): Which role? Need role to set access',
+          '[03/12 16:05] Raj (IT): Still no form. Call me on {PHONE}',
+        ),
+      ],
+      [
+        'Offer accepted: add to payroll', 'email', '1 thread, 4 emails', given('mei-lin'),
+        used(
+          { pay: 'Salary and bank details' },
+          'Mei (HR) to Siti (Payroll): Offer accepted, please add to payroll.',
+          'Monthly salary {SALARY}, paid to {BANK}.',
+        ),
+      ],
+      [
+        'Onboarding SOP v3', 'document', '6 pages', official,
+        used(
+          {},
+          '3.2 The hiring manager sends the new starter form to IT five working days before the first day.',
+        ),
+      ],
+      [
+        'Sales manager voice note', 'audio', '2 min 14 s', given('arjun-rao'),
+        used(
+          { names: '1 name' },
+          'I only hear about the laptop when {NAME} is already sitting at the desk.',
+        ),
+      ],
       ['IT ticket export', 'tickets', '140 rows, last 90 days', waiting('raj-kumar'), { inTasks: 'the IT ticket export' }],
     ]),
     companies: [{ id: 'techsupply', name: 'TechSupply', does: 'Delivers laptops' }],
@@ -181,15 +235,69 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'farah-aziz', role: 'contributor' },
     ],
     sources: sourcesBy('arjun-rao', [
-      ['Hiring guide', 'document', '12 pages', official, used],
-      ['Job advert template', 'document', '2 pages', official, used],
-      ['Interview scorecard', 'document', '1 page', official, used],
-      ['Shortlisting chat', 'chat', '96 messages, Nov', given('arjun-rao', 'farah-aziz'), used],
-      ['Interview booking emails', 'email', '3 threads, 14 emails', given('farah-aziz'), used],
-      ['Rejection email template', 'email', '1 email', official, used],
-      ['Coordinator voice note', 'audio', '3 min 40 s', given('farah-aziz'), used],
-      ['Vacancy tracker', 'document', '38 rows', given('farah-aziz'), used],
-      ['Careers page', 'screenshot', '1 image', official, used],
+      [
+        'Hiring guide', 'document', '12 pages', official,
+        used(
+          {},
+          'Agree the role and the budget before the advert goes out.',
+        ),
+      ],
+      [
+        'Job advert template', 'document', '2 pages', official,
+        used(
+          {},
+          'What you will do, who you will work with, and how to apply.',
+        ),
+      ],
+      [
+        'Interview scorecard', 'document', '1 page', official,
+        used(
+          {},
+          'Score each answer from 1 to 5, and write one example.',
+        ),
+      ],
+      [
+        'Shortlisting chat', 'chat', '96 messages, Nov', given('arjun-rao', 'farah-aziz'),
+        used(
+          { names: '6 names' },
+          'Farah (Talent): {NAME} looks strong, but asked about start date twice.',
+        ),
+      ],
+      [
+        'Interview booking emails', 'email', '3 threads, 14 emails', given('farah-aziz'),
+        used(
+          { names: '4 names', contact: '4 email addresses' },
+          'Farah (Talent) to {NAME}, {EMAIL}: Could you do Tuesday at ten?',
+        ),
+      ],
+      [
+        'Rejection email template', 'email', '1 email', official,
+        used(
+          {},
+          'Thank you for your time. We have chosen someone else for this role.',
+        ),
+      ],
+      [
+        'Coordinator voice note', 'audio', '3 min 40 s', given('farah-aziz'),
+        used(
+          { names: '2 names' },
+          'I chased the panel three times before {NAME} got a slot.',
+        ),
+      ],
+      [
+        'Vacancy tracker', 'document', '38 rows', given('farah-aziz'),
+        used(
+          {},
+          'Sales executive, open since October, two on the shortlist.',
+        ),
+      ],
+      [
+        'Careers page', 'screenshot', '1 image', official,
+        used(
+          { contact: '1 email address' },
+          'Questions? Write to {EMAIL}.',
+        ),
+      ],
       ['HR–IT chat', 'chat', '54 messages, Dec', waiting('mei-lin'), { inTasks: 'your HR–IT chat' }],
     ]),
     draft: { number: 2 },
@@ -210,7 +318,7 @@ export const PROCESSES: ProcessRecord[] = [
     members: [{ personId: 'mei-lin', role: 'owner' }],
     accessRequests: [{ personId: 'priya-nair', role: 'viewer', due: { date: '2026-12-20' } }],
     sources: sourcesBy('mei-lin', [
-      ['Payroll calendar', 'document', '2 pages', official],
+      ['Payroll calendar', 'document', '2 pages', official, checked({}, 'Changes close on the 20th. Pay day is the 28th.')],
       ['Month-end voice note', 'audio', '4 min 5 s', given('mei-lin'), { progress: 60 }],
       ['Emails from the payroll provider', 'email', '2 threads, 9 emails', { type: 'outside' }],
     ]),
@@ -231,12 +339,48 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'priya-nair', role: 'contributor' },
     ],
     sources: sourcesBy('priya-nair', [
-      ['Expense policy', 'document', '8 pages', official, used],
-      ['Claim form', 'document', '1 page', official, used],
-      ['Late claims emails', 'email', '5 threads, 21 emails', given('priya-nair'), used],
-      ['Payment run chat', 'chat', '60 messages, Nov', given('siti-rahman', 'priya-nair'), used],
-      ['Sales claims voice note', 'audio', '1 min 50 s', given('arjun-rao'), used],
-      ['Claims export', 'tickets', '210 rows, last 90 days', official, used],
+      [
+        'Expense policy', 'document', '8 pages', official,
+        used(
+          {},
+          'Claims above the limit need a manager before Finance.',
+        ),
+      ],
+      [
+        'Claim form', 'document', '1 page', official,
+        used(
+          {},
+          'Date, amount, reason, receipt attached yes or no.',
+        ),
+      ],
+      [
+        'Late claims emails', 'email', '5 threads, 21 emails', given('priya-nair'),
+        used(
+          { pay: 'Bank details' },
+          'Priya (Finance): Third reminder. Please confirm the account {BANK}.',
+        ),
+      ],
+      [
+        'Payment run chat', 'chat', '60 messages, Nov', given('siti-rahman', 'priya-nair'),
+        used(
+          { pay: 'Bank details' },
+          'Siti (Payroll): Two claims bounced, the account {BANK} is closed.',
+        ),
+      ],
+      [
+        'Sales claims voice note', 'audio', '1 min 50 s', given('arjun-rao'),
+        used(
+          {},
+          'I keep receipts in the car and do them all at month end.',
+        ),
+      ],
+      [
+        'Claims export', 'tickets', '210 rows, last 90 days', official,
+        used(
+          {},
+          'Claim, submitted, approved, paid, days taken.',
+        ),
+      ],
     ]),
     draft: { number: 4 },
     steps: [
@@ -269,9 +413,27 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'mei-lin', role: 'viewer' },
     ],
     sources: sourcesBy('omar-hassan', [
-      ['Supplier form', 'document', '3 pages', official, used],
-      ['New supplier emails', 'email', '2 threads, 11 emails', given('omar-hassan'), used],
-      ['Finance checks chat', 'chat', '40 messages, Nov', given('priya-nair'), used],
+      [
+        'Supplier form', 'document', '3 pages', official,
+        used(
+          {},
+          'Company name, what they supply, who asked for them.',
+        ),
+      ],
+      [
+        'New supplier emails', 'email', '2 threads, 11 emails', given('omar-hassan'),
+        used(
+          { names: '3 names', pay: 'Bank details', contact: '3 phone numbers' },
+          'Omar (Procurement) to {NAME}, {PHONE}: Please send the account {BANK} on headed paper.',
+        ),
+      ],
+      [
+        'Finance checks chat', 'chat', '40 messages, Nov', given('priya-nair'),
+        used(
+          {},
+          'Priya (Finance): I still check every new supplier by hand.',
+        ),
+      ],
     ]),
     draft: { number: 1 },
     questionsFor: [
@@ -293,8 +455,20 @@ export const PROCESSES: ProcessRecord[] = [
       { personId: 'grace-lim', role: 'approver' },
     ],
     sources: sourcesBy('daniel-ong', [
-      ['Conduct policy', 'document', '9 pages', official, used],
-      ['Hearing checklist', 'document', '2 pages', given('grace-lim'), used],
+      [
+        'Conduct policy', 'document', '9 pages', official,
+        used(
+          {},
+          'Every concern gets a named person and a date.',
+        ),
+      ],
+      [
+        'Hearing checklist', 'document', '2 pages', given('grace-lim'),
+        used(
+          { names: '1 name' },
+          'Tell {NAME} the date in writing.',
+        ),
+      ],
     ]),
     draft: { number: 2 },
     version: {

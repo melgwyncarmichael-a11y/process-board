@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SourcesView as View } from '@/lib/sources';
-import { PEOPLE, PROCESSES } from '@/server/sample-data';
+import { PEOPLE, PROCESSES, type ProcessRecord } from '@/server/sample-data';
 import { addSources } from '@/server/source-actions';
 import { sourcesFor } from '@/server/sources';
 import { AddSources } from './AddSources';
@@ -16,6 +16,10 @@ vi.mock('@/server/source-actions', () => ({
   removeSource: vi.fn(),
 }));
 
+vi.mock('@/server/privacy-actions', () => ({
+  hideFromAi: vi.fn(),
+  showToAi: vi.fn(async () => ({ values: { reason: '' }, errors: { reason: 'Say why.' } })),
+}));
 vi.mock('@/server/company-actions', () => ({
   addCompany: vi.fn(async () => ({ values: { name: '', does: '' }, errors: {}, added: 'Clean Co' })),
   removeCompany: vi.fn(),
@@ -176,7 +180,18 @@ test('with nobody to ask, says so', async () => {
 });
 
 
-const page = (id: string, process = 'onboarding', open: { answering?: string; permitting?: string } = {}) =>
+/** Onboarding with phone numbers in the HR–IT chat visible to the AI. */
+const shown: ProcessRecord = {
+  ...PROCESSES[0],
+  sources: PROCESSES[0].sources.map((s, i) =>
+    i === 0 ? { ...s, visible: [{ id: 'v1', what: 'contact', by: 'mei-lin', reason: 'To see who gets called' }] } : s,
+  ),
+};
+const pageOf = (record: ProcessRecord, id: string, open: { previewing?: string; changed?: boolean } = {}) =>
+  render(<SourcesView processId="onboarding" name="Onboarding" view={sourcesFor(record, person(id))!} {...open} />);
+const panel = () => within(screen.getByRole('region', { name: 'Before the AI reads anything' }));
+
+const page = (id: string, process = 'onboarding', open: { answering?: string; permitting?: string; previewing?: string } = {}) =>
   render(<SourcesView processId={process} name="Onboarding" view={seenBy(id, process)} {...open} />);
 
 test('Raj is asked first, told who added it and what it is for', () => {
@@ -213,7 +228,7 @@ test('an answer can be changed later, but only your own', () => {
 test('a viewer sees how many sources there are, and only the ones with their words', () => {
   const view: View = {
     ...seenBy('ben-carter'),
-    asked: [{ id: 'x', name: 'Sales chat', addedBy: 'Mei Lin', answer: 'given' }],
+    asked: [{ id: 'x', name: 'Sales chat', addedBy: 'Mei Lin', answer: 'given', before: false, shows: [], hidden: 'x', visible: '' }],
   };
   render(<SourcesView processId="onboarding" name="Onboarding" view={view} />);
   expect(screen.getByText('This process has 5 sources. Only people working on it can see what they are.')).toBeInTheDocument();
@@ -271,4 +286,91 @@ test('outside companies: a verifier can only read them, and a viewer is not told
   unmount();
   page('ben-carter');
   expect(screen.queryByText('Outside companies')).not.toBeInTheDocument();
+});
+
+test('the preview starts with everything hidden, in words', () => {
+  page('mei-lin');
+  expect(panel().getByText('HR–IT onboarding chat')).toBeInTheDocument();
+  expect(panel().getByText(/Hi Raj, new joiner/)).toHaveTextContent('new joiner NAME, hidden starts Monday');
+  expect(panel().getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'Names of new joiners and outside people Hidden Turn off… names of new joiners and outside people',
+    'Salary, ID and bank details Hidden Turn off… salary, ID and bank details',
+    'Phone numbers and email addresses Hidden Turn off… phone numbers and email addresses',
+  ]);
+  expect(panel().getByRole('link', { name: 'Turn off… salary, ID and bank details' })).toHaveAttribute(
+    'href',
+    '/p/onboarding/sources/s1/show?what=pay',
+  );
+  expect(screen.getByRole('row', { name: /Offer accepted/ })).toHaveTextContent('Salary and bank details hidden');
+});
+
+test('one that is turned off says so, with who and why, and can be hidden again', () => {
+  pageOf(shown, 'mei-lin');
+  expect(panel().getByText(/Still no form/)).toHaveTextContent('Call me on PHONE, visible to the AI');
+  expect(panel().getByText('Visible to the AI')).toBeInTheDocument();
+  expect(panel().getByText('Turned off by Mei Lin: “To see who gets called”')).toBeInTheDocument();
+  expect(panel().getByRole('button', { name: 'Hide again phone numbers and email addresses' })).toBeInTheDocument();
+  expect(screen.getByRole('row', { name: /HR–IT onboarding chat/ })).toHaveTextContent(
+    '1 name hidden 3 phone numbers visible to the AI',
+  );
+});
+
+test('someone who may not change it sees the settings without controls', () => {
+  pageOf(shown, 'daniel-ong');
+  expect(panel().getAllByRole('listitem')).toHaveLength(3);
+  expect(panel().queryByRole('button')).not.toBeInTheDocument();
+  expect(panel().queryByRole('link')).not.toBeInTheDocument();
+});
+
+test.each([
+  ['s2', 'Offer accepted: add to payroll', /Monthly salary/],
+  ['s5', 'IT ticket export', 'Nothing is read until everyone has agreed.'],
+  ['made-up', 'HR–IT onboarding chat', /Hi Raj/],
+])('previewing %s shows %s', (previewing, name, words) => {
+  page('mei-lin', 'onboarding', { previewing });
+  expect(panel().getByText(name)).toBeInTheDocument();
+  expect(panel().getByText(words)).toBeInTheDocument();
+});
+
+test('says why there is no preview', () => {
+  const first = page('mei-lin', 'payroll-changes', { previewing: 's2' });
+  expect(panel().getByText('Nothing to preview until the transcript is ready.')).toBeInTheDocument();
+  const added = { id: 'n', name: 'a.pdf', kind: 'document' as const, size: '1 KB', addedBy: 'mei-lin', consent: { type: 'not_needed' as const } };
+  first.unmount();
+  const { unmount } = pageOf({ ...PROCESSES[0], sources: [added] }, 'mei-lin');
+  expect(panel().getByText("This version doesn't open files you add, so there is nothing to preview.")).toBeInTheDocument();
+  unmount();
+  pageOf({ ...PROCESSES[0], sources: [] }, 'mei-lin');
+  expect(panel().getByText('Add a source to see what the AI would see.')).toBeInTheDocument();
+});
+
+test('everyone who can open the page sees the promises; a viewer gets no preview', () => {
+  page('ben-carter');
+  const promises = within(screen.getByRole('region', { name: 'Promises shown to everyone whose words are used' }));
+  expect(promises.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+    'The map is for improving work, not for performance reviews.',
+    'Pain points are grouped; nothing shown from fewer than three people.',
+    'Role changes are discussed with the people affected first.',
+  ]);
+  expect(screen.queryByText('Before the AI reads anything')).not.toBeInTheDocument();
+});
+
+test('a first request says what stays hidden, and makes the promises', () => {
+  page('raj-kumar');
+  const ask = screen.getByRole('region', { name: /Can IT ticket export be used/ });
+  expect(ask).toHaveTextContent(
+    'Hidden from the AI: names of new joiners and outside people; salary, ID and bank details; phone numbers and email addresses.',
+  );
+  expect(within(ask).getAllByRole('listitem')).toHaveLength(3);
+});
+
+test('being asked again says what changed, who chose it and why', () => {
+  pageOf(shown, 'raj-kumar', { changed: true });
+  const ask = screen.getByRole('region', { name: /Can HR–IT onboarding chat be used/ });
+  expect(ask).toHaveTextContent(
+    'You said yes before. Since then, Mei Lin chose to let the AI see phone numbers and email addresses in it. The reason: “To see who gets called”',
+  );
+  expect(ask).toHaveTextContent('Still hidden: names of new joiners and outside people; salary, ID and bank details.');
+  expect(ask.querySelector('input[name="visible"]')).toHaveValue('v1');
+  expect(screen.getByText('What the AI can see changed while your page was open. Please check it, then answer again.')).toBeInTheDocument();
 });

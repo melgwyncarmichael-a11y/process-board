@@ -1,9 +1,10 @@
+import { LABELS } from '@/lib/privacy';
 import type { Answer } from '@/lib/sources';
 import { capabilitiesFor, roleFor, summaryFor } from './access';
 import { homeFor } from './home';
 import { PEOPLE, PROCESSES, type ProcessRecord, type SourceRecord } from './sample-data';
 import { countsOf, statusOf } from './source-status';
-import { sourcesFor } from './sources';
+import { canRemoveSource, sourcesFor } from './sources';
 
 const person = (id: string) => PEOPLE.find((p) => p.id === id)!;
 const process = (id: string) => PROCESSES.find((p) => p.id === id)!;
@@ -77,6 +78,7 @@ test('everyone gets exactly what their role allows, on every process', () => {
       expect(view!.colleagues.length > 0, label).toBe(can.canAddSources && PEOPLE.some((x) => x !== who && roleFor(p, x)));
       if (can.canViewEvidence) {
         expect(view!.rows, label).toHaveLength(p.sources.length);
+        expect(view!.rows!.every((r) => r.canManage === canRemoveSource(p, p.sources.find((s) => s.id === r.id)!, who))).toBe(true);
       } else {
         expect(view, label).toMatchObject({ rows: null, companies: null });
         for (const s of p.sources) expect(JSON.stringify(view), label).not.toContain(s.name);
@@ -107,7 +109,19 @@ test('someone who is asked sees that source, and nothing about the others', () =
   });
   const record: ProcessRecord = { ...onboarding, sources: [...onboarding.sources, waiting] };
   const view = sourcesFor(record, person('ben-carter'))!;
-  expect(view.asked).toEqual([{ id: 's', name: 'Sales chat', addedBy: 'Mei Lin', answer: 'waiting' }]);
+  expect(view.asked).toEqual([
+    {
+      id: 's',
+      name: 'Sales chat',
+      addedBy: 'Mei Lin',
+      answer: 'waiting',
+      before: false,
+      shows: [],
+      hidden:
+        'names of new joiners and outside people; salary, ID and bank details; phone numbers and email addresses',
+      visible: '',
+    },
+  ]);
   expect(view.rows).toBeNull();
   expect(homeFor(person('ben-carter'), [record]).tasks).toMatchObject([
     { kind: 'consent', title: 'Allow Sales chat to be used', href: '/p/onboarding/sources' },
@@ -128,7 +142,7 @@ test('names several people, and says who said no', () => {
 
 test('only whoever added it, or the owner, can remove it', () => {
   const record = { ...process('onboarding'), sources: [source({ addedBy: 'farah-aziz' }), source({ id: 't' })] };
-  const removable = (id: string) => sourcesFor(record, person(id))!.rows!.map((r) => r.canRemove);
+  const removable = (id: string) => sourcesFor(record, person(id))!.rows!.map((r) => r.canManage);
   expect(removable('mei-lin')).toEqual([true, true]);
   expect(removable('farah-aziz')).toEqual([true, false]);
   expect(removable('raj-kumar')).toEqual([false, false]);
@@ -136,4 +150,46 @@ test('only whoever added it, or the owner, can remove it', () => {
 
 test('the summary sent to browsers has counts only', () => {
   expect(JSON.stringify(summaryFor(process('onboarding'), person('mei-lin')))).not.toMatch(/ticket|TechSupply/i);
+});
+
+test('everything is hidden to start with, and nothing real sits behind a label', () => {
+  for (const p of PROCESSES) {
+    for (const s of p.sources) {
+      expect(s.visible, `${p.id} ${s.name}`).toBeUndefined();
+      if (s.used) expect(s.found, `${p.id} ${s.name}`).toBeDefined();
+      for (const part of (s.excerpt ?? []).flat()) {
+        if (typeof part === 'string') expect(part).not.toMatch(/\d{5,}|@|\$|[{}]/);
+        else expect(Object.keys(part)).toEqual(['label']);
+      }
+      // Whatever a preview shows as hidden was also found.
+      const hides = (s.excerpt ?? []).flat().flatMap((x) => (typeof x === 'string' ? [] : [LABELS[x.label]]));
+      for (const h of hides) expect(s.found!.map((f) => f.hides), `${p.id} ${s.name}`).toContain(h);
+    }
+  }
+});
+
+test('says in words what was found, and what the AI can see', () => {
+  const words = (id: string, process = 'onboarding') =>
+    sourcesFor(PROCESSES.find((p) => p.id === process)!, person('mei-lin'))!.rows!.find((r) => r.id === id)!.personal;
+  expect(['s1', 's2', 's3', 's4', 's5'].map((id) => words(id))).toEqual([
+    { hidden: '1 name and 3 phone numbers hidden' },
+    { hidden: 'Salary and bank details hidden' },
+    { hidden: 'None found' },
+    { hidden: '1 name hidden' },
+    { hidden: 'Not read yet' },
+  ]);
+  expect(words('s2', 'payroll-changes')).toEqual({ hidden: 'Checked after transcript' });
+  const of = (rest: Partial<SourceRecord>) =>
+    sourcesFor({ ...process('onboarding'), sources: [source(rest)] }, person('mei-lin'))!.rows![0].personal;
+  const visible = [{ id: 'v', what: 'contact' as const, by: 'mei-lin', reason: 'x' }];
+  const chat = process('onboarding').sources[0];
+  expect(of({})).toEqual({ hidden: 'Not checked yet' });
+  expect(of({ visible })).toEqual({
+    hidden: 'Not checked yet',
+    visible: 'Phone numbers and email addresses visible to the AI',
+  });
+  expect(of({ found: chat.found, visible })).toEqual({
+    hidden: '1 name hidden',
+    visible: '3 phone numbers visible to the AI',
+  });
 });

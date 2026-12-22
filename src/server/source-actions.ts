@@ -18,15 +18,14 @@ import {
 } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
 import { cleanName, hasVisibleText } from './new-process';
-import type { Person, ProcessRecord, SourceRecord } from './sample-data';
-import { answerOf, canRemoveSource, colleaguesOn } from './sources';
+import { ASK_BY, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
+import { sourceIn, text } from './source-form';
+import { needsPermission } from './source-status';
+import { answerOf, canRemoveSource, colleaguesOn, visibleKey } from './sources';
 import { changeData, getData } from './store';
 import { getViewer } from './viewer';
 
 // These can be called directly, so each one checks who is asking and trusts nothing it is sent.
-
-/** When someone should have answered by: a week after the sample's "now". */
-const ASK_BY = { date: '2026-12-25' };
 
 const canAdd = (record: ProcessRecord | undefined, person: Person): record is ProcessRecord =>
   Boolean(record && roleFor(record, person) && capabilitiesFor(record, person).canAddSources);
@@ -108,47 +107,46 @@ export async function addSources(processId: string, items: NewSource[], attempt:
   return { errors };
 }
 
-const text = (form: FormData, field: string) => {
-  const value = form.get(field);
-  return typeof value === 'string' ? value : '';
-};
-
-/** The source a form is about, if this person can open its process. */
-async function sourceIn(form: FormData) {
-  const viewer = await getViewer();
-  const processId = text(form, 'processId');
-  const sourceId = text(form, 'sourceId');
-  const find = (records: ProcessRecord[]) => {
-    const record = records.find((r) => r.id === processId && roleFor(r, viewer));
-    const source = record?.sources.find((s) => s.id === sourceId);
-    return record && source && { record, source };
-  };
-  return { viewer, find, found: find((await getData()).records), back: `/p/${encodeURIComponent(processId)}/sources` };
-}
-
 /** Only ever records the signed-in person's own answer. */
 export async function answerConsent(form: FormData): Promise<void> {
   const { viewer, find, found, back } = await sourceIn(form);
   const answer = (['given', 'refused'] as const).find((a) => a === text(form, 'answer'));
+  let changed = false;
   if (answer && found && answerOf(found.source, viewer)) {
+    const shown = text(form, 'visible');
     await changeData((data) => {
       // Looked up again, because it may have been removed in the meantime.
       const source = find(data.records)?.source;
       const mine = source && answerOf(source, viewer);
-      if (mine) mine.answer = answer;
+      if (!mine) return;
+      // A yes is only for what was on their page. A no needs no such check.
+      changed = answer === 'given' && shown !== visibleKey(source);
+      if (changed) return;
+      mine.answer = answer;
+      mine.covers = answer === 'given' ? source.visible?.map((v) => v.what) : undefined;
     });
     revalidatePath('/', 'layout');
   }
-  redirect(back);
+  redirect(changed ? `${back}?changed=1` : back);
 }
 
 /** For someone outside the company, who has no login to answer with. */
 export async function recordPermission(_previous: PermissionState, form: FormData): Promise<PermissionState> {
   const { viewer, find, found, back } = await sourceIn(form);
-  const needsNote = (source?: SourceRecord) => source?.consent.type === 'outside' && !source.consent.note;
+  const needsNote = (source: SourceRecord) =>
+    source.consent.type === 'outside' && needsPermission(source.consent, source.visible);
   if (!found || !canAdd(found.record, viewer) || !needsNote(found.source)) redirect(back);
 
   const note = cleanName(text(form, 'note'));
+  const shown = text(form, 'visible');
+  const stale: PermissionState = {
+    values: { note },
+    errors: { note: 'What the AI can see has changed. Ask them again, then write down how they agreed.' },
+  };
+  if (shown !== visibleKey(found.source)) {
+    revalidatePath('/', 'layout');
+    return stale;
+  }
   if (!hasVisibleText(note)) {
     return { values: { note }, errors: { note: 'Say how they agreed, such as "By email on 2 December".' } };
   }
@@ -156,7 +154,9 @@ export async function recordPermission(_previous: PermissionState, form: FormDat
 
   await changeData((data) => {
     const source = find(data.records)?.source;
-    if (source && needsNote(source)) source.consent = { type: 'outside', note, recordedBy: viewer.id };
+    if (source && needsNote(source) && shown === visibleKey(source)) {
+      source.consent = { type: 'outside', note, recordedBy: viewer.id, covers: source.visible?.map((v) => v.what) };
+    }
   });
   revalidatePath('/', 'layout');
   redirect(back);
