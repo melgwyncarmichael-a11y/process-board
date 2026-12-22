@@ -39,7 +39,7 @@ export function ProcessMap({ draft, chosen, links, compared }: StepsProps) {
   const shade = (i: number) => (i % 2 ? styles.white : styles.grey);
   const marker = (kind: string) => `${kind}-${draft.number}`;
   return (
-    <ScrollBox label={compared ? `Map of draft ${draft.number}` : 'Map'}>
+    <ScrollBox label={compared ? `Map of draft ${draft.number}` : 'Map'} still={!links}>
       <div className={styles.canvas} style={{ width: layout.width, height: layout.height }}>
         {layout.rows.map((row, i) => (
           <div
