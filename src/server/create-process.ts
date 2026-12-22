@@ -5,26 +5,34 @@ import { redirect } from 'next/navigation';
 import type { FormState } from '@/lib/new-process';
 import { groupsFor } from './groups';
 import { checkNewProcess, readForm, recordFor } from './new-process';
-import { changeData, getData } from './store';
+import { type Data, changeData, getData } from './store';
 import { getViewer } from './viewer';
 
 /** Can be called directly, so it trusts nothing in the form. The owner is whoever is signed in. */
 export async function createProcess(_previous: FormState, form: FormData): Promise<FormState> {
   const attempt = String(form.get('attempt'));
-  const { records, groups, attempts } = await getData();
-  let id = attempts.get(attempt);
-  if (!id) {
-    const owner = await getViewer();
-    const values = readForm(form);
+  const owner = await getViewer();
+  const values = readForm(form);
+  /** What this form made before, or what is wrong with it. */
+  const check = ({ records, groups, attempts }: Data): { id: string } | { errors: FormState['errors'] } | undefined => {
+    const id = attempts.get(attempt);
+    if (id) return { id };
     const errors = checkNewProcess(values, owner, records, groupsFor(owner, groups, records));
-    if (Object.keys(errors).length > 0) return { values, errors };
-    const record = recordFor(values, owner, records);
-    await changeData((data) => {
+    return Object.keys(errors).length > 0 ? { errors } : undefined;
+  };
+
+  const result =
+    check(await getData()) ??
+    (await changeData((data) => {
+      // Again, because the same form may have arrived twice.
+      const now = check(data);
+      if (now) return now;
+      const record = recordFor(values, owner, data.records);
       data.records.push(record);
       data.attempts.set(attempt, record.id);
-    });
-    id = record.id;
-    revalidatePath('/', 'layout');
-  }
-  redirect(`/p/${id}/sources`);
+      return { id: record.id };
+    }));
+  if ('errors' in result) return { values, errors: result.errors };
+  revalidatePath('/', 'layout');
+  redirect(`/p/${result.id}/sources`);
 }

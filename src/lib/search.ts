@@ -6,7 +6,7 @@ export const MAX_QUERY = 100;
 export type SearchResults = {
   query: string;
   processes: { id: string; name: string; area: string }[];
-  steps: { id: string; name: string; team: string; processId: string; processName: string }[];
+  steps: { id: string; name: string; team: string; processId: string; processName: string; href: string }[];
   people: {
     id: string;
     name: string;

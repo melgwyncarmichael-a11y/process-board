@@ -28,23 +28,30 @@ async function processIn(form: FormData): Promise<ProcessRecord> {
 }
 
 export async function addCompany(_previous: CompanyState, form: FormData): Promise<CompanyState> {
-  const { id, companies = [] } = await processIn(form);
+  const before = await processIn(form);
   const values = { name: cleanName(text(form, 'name')), does: cleanName(text(form, 'does')) };
-  const errors: CompanyState['errors'] = {};
+  const check = ({ companies = [] }: ProcessRecord): CompanyState | undefined => {
+    const errors: CompanyState['errors'] = {};
+    const taken = companies.find((c) => c.name.toLowerCase() === values.name.toLowerCase());
+    if (!hasVisibleText(values.name)) errors.name = "Enter the company's name.";
+    else if (values.name.length > MAX_NAME) errors.name = `Use ${MAX_NAME} characters or fewer.`;
+    else if (taken) errors.name = `${taken.name} is already on the list.`;
 
-  const taken = companies.find((c) => c.name.toLowerCase() === values.name.toLowerCase());
-  if (!hasVisibleText(values.name)) errors.name = "Enter the company's name.";
-  else if (values.name.length > MAX_NAME) errors.name = `Use ${MAX_NAME} characters or fewer.`;
-  else if (taken) errors.name = `${taken.name} is already on the list.`;
+    if (!hasVisibleText(values.does)) errors.does = 'Say what they do, such as "Delivers laptops".';
+    else if (values.does.length > MAX_DOES) errors.does = `Use ${MAX_DOES} characters or fewer.`;
+    return errors.name || errors.does ? { values, errors } : undefined;
+  };
 
-  if (!hasVisibleText(values.does)) errors.does = 'Say what they do, such as "Delivers laptops".';
-  else if (values.does.length > MAX_DOES) errors.does = `Use ${MAX_DOES} characters or fewer.`;
-  if (errors.name || errors.does) return { values, errors };
-
-  await changeData((data) => {
-    const record = data.records.find((r) => r.id === id)!;
-    record.companies = [...(record.companies ?? []), { id: crypto.randomUUID(), ...values }];
-  });
+  const problem =
+    check(before) ??
+    (await changeData((data) => {
+      const record = data.records.find((r) => r.id === before.id)!;
+      // Again, because the same form may have arrived twice.
+      const now = check(record);
+      if (!now) record.companies = [...(record.companies ?? []), { id: crypto.randomUUID(), ...values }];
+      return now;
+    }));
+  if (problem) return problem;
   revalidatePath('/', 'layout');
   return { values: { name: '', does: '' }, errors: {}, added: values.name };
 }

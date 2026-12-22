@@ -39,3 +39,9 @@ test("a person's roles are only those on processes the viewer can see", () => {
 test('cuts a very long query', () => {
   expect(searchFor(PEOPLE[0], 'x'.repeat(500)).query).toHaveLength(100);
 });
+
+test('a step opens on the map, or on the process page for viewers, who see no drafts', () => {
+  const first = (id: string, query: string) => searchFor(PEOPLE.find((p) => p.id === id)!, query).steps[0].href;
+  expect(first('mei-lin', 'add to payroll')).toBe('/p/onboarding/draft?step=add-to-payroll#step');
+  expect(first('ben-carter', 'policy')).toBe('/p/expense-claims');
+});

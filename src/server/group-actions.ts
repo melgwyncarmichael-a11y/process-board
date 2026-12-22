@@ -8,7 +8,7 @@ import { roleFor } from './access';
 import { groupsFor } from './groups';
 import { cleanName, hasVisibleText } from './new-process';
 import { AREAS } from './sample-data';
-import { changeData, getData } from './store';
+import { type Data, changeData, getData } from './store';
 import { getViewer } from './viewer';
 
 // These can be called directly, so each one checks who is asking and trusts nothing in the form.
@@ -28,24 +28,31 @@ function nameProblem(name: string, others: { name: string }[]): string | undefin
 
 export async function createGroup(_previous: GroupState, form: FormData): Promise<GroupState> {
   const viewer = await getViewer();
-  const { records, groups, attempts } = await getData();
   const attempt = text(form, 'attempt');
-  let id = attempts.get(attempt);
-  if (!id) {
-    const values = { name: cleanName(text(form, 'name')), area: text(form, 'area') };
+  const values = { name: cleanName(text(form, 'name')), area: text(form, 'area') };
+  /** What this form made before, or what is wrong with it. */
+  const check = ({ records, groups, attempts }: Data): { id: string } | { errors: GroupState['errors'] } | undefined => {
+    const id = attempts.get(attempt);
+    if (id) return { id };
     const name = nameProblem(values.name, groupsFor(viewer, groups, records));
     const area = AREAS.some((a) => a.name === values.area) ? undefined : 'Choose a process area.';
-    if (name || area) return { values, errors: { ...(name && { name }), ...(area && { area }) } };
+    return name || area ? { errors: { ...(name && { name }), ...(area && { area }) } } : undefined;
+  };
 
-    const made = crypto.randomUUID();
-    await changeData((data) => {
-      data.groups.push({ id: made, ...values, creatorId: viewer.id });
-      data.attempts.set(attempt, made);
-    });
-    id = made;
-    revalidatePath('/', 'layout');
-  }
-  redirect(`/groups/${id}`);
+  const result =
+    check(await getData()) ??
+    (await changeData((data) => {
+      // Again, because the same form may have arrived twice.
+      const now = check(data);
+      if (now) return now;
+      const id = crypto.randomUUID();
+      data.groups.push({ id, ...values, creatorId: viewer.id });
+      data.attempts.set(attempt, id);
+      return { id };
+    }));
+  if ('errors' in result) return { values, errors: result.errors };
+  revalidatePath('/', 'layout');
+  redirect(`/groups/${result.id}`);
 }
 
 export async function renameGroup(_previous: GroupState, form: FormData): Promise<GroupState> {

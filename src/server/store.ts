@@ -33,8 +33,11 @@ export async function getData(): Promise<Data> {
   return (await currentStore()) ?? sample();
 }
 
-/** Only from a server action, because it may set a cookie. */
-export async function changeData(change: (data: Data) => void): Promise<void> {
+/**
+ * Only from a server action, because it may set a cookie. Nothing else can happen while `change` runs,
+ * so a check that decides whether to change something belongs inside it.
+ */
+export async function changeData<T>(change: (data: Data) => T): Promise<T> {
   let store = await currentStore();
   if (!store) {
     // Always a fresh ID: never one the browser suggested.
@@ -44,5 +47,5 @@ export async function changeData(change: (data: Data) => void): Promise<void> {
     if (stores.size > MAX_STORES) stores.delete(stores.keys().next().value!);
     (await cookies()).set(STORE_COOKIE, id, { httpOnly: true, sameSite: 'lax', path: '/' });
   }
-  change(store);
+  return change(store);
 }

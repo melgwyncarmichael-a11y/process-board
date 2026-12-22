@@ -1,4 +1,5 @@
 import 'server-only';
+import { draftLinks } from '@/lib/draft-links';
 import { MAX_QUERY, MIN_QUERY, type SearchResults } from '@/lib/search';
 import type { Role } from '@/lib/types';
 import { roleFor } from './access';
@@ -31,7 +32,13 @@ export function searchFor(person: Person, rawQuery: string, records = PROCESSES)
       .flatMap(({ record, role }) =>
         searchableSteps(record, role)
           .filter((step) => matches(step.name))
-          .map((step) => ({ ...step, processId: record.id, processName: record.name })),
+          .map((step) => ({
+            ...step,
+            processId: record.id,
+            processName: record.name,
+            // Viewers don't see drafts.
+            href: role === 'viewer' ? `/p/${record.id}` : draftLinks(record.id, false).step(step.id),
+          })),
       ),
     people: PEOPLE.filter((p) => matches(p.name) || matches(p.job))
       .map(({ id, name, job }) => ({

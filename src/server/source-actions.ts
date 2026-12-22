@@ -17,6 +17,7 @@ import {
   wordsLabel,
 } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
+import { logChange } from './log-change';
 import { cleanName, hasVisibleText } from './new-process';
 import { ASK_BY, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
 import { sourceIn, text } from './source-form';
@@ -60,21 +61,13 @@ function consentFor({ whose, people }: NewSource, viewer: Person): SourceRecord[
   };
 }
 
-/** Adds what it can, and says what is wrong with the rest, by its place in the list. */
-export async function addSources(processId: string, items: NewSource[], attempt: string): Promise<AddResult> {
-  const viewer = await getViewer();
-  const { records, attempts } = await getData();
-  const record = records.find((r) => r.id === processId);
-  if (!canAdd(record, viewer) || !Array.isArray(items)) redirect(`/p/${encodeURIComponent(String(processId))}`);
-
-  const sentBefore = attempts.get(`sources ${attempt}`);
-  if (sentBefore) return JSON.parse(sentBefore);
-
+/** The ones that can be added now, and what is wrong with the rest, by their place in the list. */
+function sortOut(items: unknown[], record: ProcessRecord, viewer: Person) {
   const colleagues = colleaguesOn(record, viewer).map((p) => p.id);
   const taken = record.sources.map((s) => s.name);
   const errors: Record<number, SourceProblem> = {};
   const good: SourceRecord[] = [];
-  items.slice(0, MAX_FILES + 1).forEach((raw: unknown, i) => {
+  items.slice(0, MAX_FILES + 1).forEach((raw, i) => {
     const item = readItem(raw);
     const problem: SourceProblem | null =
       i === MAX_FILES
@@ -96,15 +89,36 @@ export async function addSources(processId: string, items: NewSource[], attempt:
       consent: consentFor(item, viewer),
     });
   });
+  return { good, errors };
+}
 
-  if (good.length > 0) {
-    await changeData((data) => {
-      data.records.find((r) => r.id === processId)!.sources.push(...good);
-      data.attempts.set(`sources ${attempt}`, JSON.stringify({ errors }));
-    });
-    revalidatePath('/', 'layout');
-  }
-  return { errors };
+/** Adds what it can, and says what is wrong with the rest, by its place in the list. */
+export async function addSources(processId: string, items: NewSource[], attempt: string): Promise<AddResult> {
+  const viewer = await getViewer();
+  const { records, attempts } = await getData();
+  const before = records.find((r) => r.id === processId);
+  if (!canAdd(before, viewer) || !Array.isArray(items)) redirect(`/p/${encodeURIComponent(String(processId))}`);
+
+  const key = `sources ${attempt}`;
+  const { good, errors } = sortOut(items, before, viewer);
+  if (!attempts.has(key) && good.length === 0) return { errors };
+
+  const result = await changeData((data): AddResult => {
+    // Looked up and checked again, because the same list may have arrived twice.
+    const sentBefore = data.attempts.get(key);
+    if (sentBefore) return JSON.parse(sentBefore);
+    const record = data.records.find((r) => r.id === processId)!;
+    const now = sortOut(items, record, viewer);
+    if (now.good.length > 0) {
+      record.sources.push(...now.good);
+      data.attempts.set(key, JSON.stringify({ errors: now.errors }));
+      const n = now.good.length;
+      logChange(data, record, viewer, `added ${n} ${n === 1 ? 'source' : 'sources'} to ${record.name}`);
+    }
+    return { errors: now.errors };
+  });
+  revalidatePath('/', 'layout');
+  return result;
 }
 
 /** Only ever records the signed-in person's own answer. */
@@ -167,7 +181,10 @@ export async function removeSource(form: FormData): Promise<void> {
   if (found && canRemoveSource(found.record, found.source, viewer)) {
     await changeData((data) => {
       const now = find(data.records);
-      if (now) now.record.sources = now.record.sources.filter((s) => s !== now.source);
+      if (!now) return;
+      now.record.sources = now.record.sources.filter((s) => s !== now.source);
+      // Without its name, the same as on the map.
+      logChange(data, now.record, viewer, `removed a source from ${now.record.name}`);
     });
     revalidatePath('/', 'layout');
   }

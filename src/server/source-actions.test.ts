@@ -288,3 +288,26 @@ describe('removing', () => {
     expect((await record()).sources.map((s) => s.id)).toEqual(['s2', 's3', 's4', 's5']);
   });
 });
+
+test('adding and removing sources moves the date and is in the activity, without names', async () => {
+  const before = (await record()).updatedAt;
+  await addSources('onboarding', [file({ name: '1.txt' }), file({ name: '2.txt' })], 'a');
+  expect((await record()).updatedAt > before).toBe(true);
+  await removeSource(form({ sourceId: 's1' })).catch(() => {});
+  const { records, activity } = await getData();
+  const seen = (id: string) => homeFor(person(id), records, undefined, activity).activity.map((a) => `${a.actor} ${a.text}`);
+  expect(seen('raj-kumar').slice(0, 2)).toEqual([
+    'Mei Lin removed a source from Onboarding',
+    'Mei Lin added 2 sources to Onboarding',
+  ]);
+  // Viewers don't see what happens to sources.
+  expect(seen('ben-carter').join()).not.toMatch(/source (from|to)|sources to/);
+});
+
+test('answering for your own words says nothing in the activity', async () => {
+  const before = (await getData()).activity.length;
+  as('raj-kumar');
+  await answerConsent(form({ sourceId: 's1', answer: 'refused' })).catch(() => {});
+  expect(statusOf((await record()).sources[0])).toBe('refused');
+  expect((await getData()).activity).toHaveLength(before);
+});

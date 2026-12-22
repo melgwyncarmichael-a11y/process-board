@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { type Neighbour, isSlow } from '@/lib/map';
-import type { DraftLinks } from './links';
+import type { DraftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 
 type Props = { label: string; list: Neighbour[]; links: DraftLinks; short?: boolean };

@@ -32,7 +32,7 @@ export function SearchResults({ results: { query, processes, steps, people } }: 
           <ul className={styles.list}>
             {steps.map((s) => (
               <li key={`${s.processId}-${s.id}`}>
-                <Link href={`/p/${s.processId}`} className={styles.process}>
+                <Link href={s.href} className={styles.process}>
                   <span className={styles.processText}>
                     <b>{s.name}</b>{' '}
                     <span className={styles.detail}>

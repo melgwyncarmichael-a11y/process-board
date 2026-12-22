@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SourcesView as View } from '@/lib/sources';
 import { PEOPLE, PROCESSES, type ProcessRecord } from '@/server/sample-data';
@@ -312,7 +312,9 @@ test('the preview starts with everything hidden, in words', () => {
 });
 
 test('one that is turned off says so, with who and why, and can be hidden again', () => {
-  pageOf(shown, 'mei-lin');
+  const [chat, ...rest] = shown.sources;
+  const people = [{ personId: 'raj-kumar', answer: 'given' as const, covers: ['contact' as const] }];
+  pageOf({ ...shown, sources: [{ ...chat, consent: { type: 'people', people } }, ...rest] }, 'mei-lin');
   expect(panel().getByText(/Still no form/)).toHaveTextContent('Call me on PHONE, visible to the AI');
   expect(panel().getByText('Visible to the AI')).toBeInTheDocument();
   expect(panel().getByText('Turned off by Mei Lin: “To see who gets called”')).toBeInTheDocument();
@@ -404,4 +406,32 @@ test('turning one off says who it affects, and needs a reason', async () => {
     expect(screen.getByText("Draft 3 read it with these hidden. That draft won't change.")).toBeInTheDocument();
     unmount();
   }
+});
+
+test('files chosen while others are being added are kept', async () => {
+  let finish!: (result: { errors: Record<number, never> }) => void;
+  send.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+  const { container } = render(<AddSources processId="onboarding" taken={[]} colleagues={[]} />);
+  const choose = (name: string) => userEvent.upload(container.querySelector<HTMLInputElement>('input[type=file]')!, new File(['x'], name));
+  await choose('one.txt');
+  await userEvent.click(screen.getByRole('radio', { name: 'Only mine' }));
+  await userEvent.click(screen.getByRole('button', { name: 'Add 1 source' }));
+  await choose('two.txt');
+  await act(async () => finish({ errors: {} }));
+  expect(screen.getByRole('group', { name: 'two.txt' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'one.txt' })).not.toBeInTheDocument();
+  expect(screen.getByText('Added 1 source.')).toBeInTheDocument();
+});
+
+test('words read before are not previewed once someone says no, or is asked again', () => {
+  const [chat, ...rest] = PROCESSES[0].sources;
+  const answered = (answer: 'waiting' | 'refused'): ProcessRecord => ({
+    ...PROCESSES[0],
+    sources: [{ ...chat, consent: { type: 'people', people: [{ personId: 'raj-kumar', answer }] } }, ...rest],
+  });
+  const { unmount } = pageOf(answered('waiting'), 'mei-lin', { previewing: 's1' });
+  expect(panel().getByText("The words aren't shown until everyone has agreed.")).toBeInTheDocument();
+  unmount();
+  pageOf(answered('refused'), 'mei-lin', { previewing: 's1' });
+  expect(panel().getByText("This source isn't used, so there is nothing to preview.")).toBeInTheDocument();
 });

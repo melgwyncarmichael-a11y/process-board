@@ -32,7 +32,7 @@ test('Raj is asked again before the AI sees phone numbers', async ({ page, conte
   await turnOffPhones(page);
   await expect(chat(page)).toContainText('Waiting for Raj Kumar');
   await expect(chat(page)).toContainText('On hold');
-  await expect(panel(page)).toContainText('PHONE, visible to the AI');
+  await expect(panel(page)).toContainText("The words aren't shown until everyone has agreed.");
   await checkLayout(page, 'Sources · Onboarding');
 
   await as(context, 'raj-kumar');
@@ -46,6 +46,7 @@ test('Raj is asked again before the AI sees phone numbers', async ({ page, conte
 
   await as(context, 'mei-lin');
   await page.goto(SOURCES);
+  await expect(panel(page)).toContainText('PHONE, visible to the AI');
   await panel(page).getByRole('button', { name: /Hide again/ }).click();
   await expect(chat(page)).toContainText('1 name and 3 phone numbers hidden');
 });

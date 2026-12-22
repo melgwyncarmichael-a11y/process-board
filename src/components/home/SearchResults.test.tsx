@@ -11,7 +11,7 @@ test('groups what it found, with links', () => {
   expect(screen.getByRole('heading', { name: 'Steps (2)' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'People (1)' })).toBeInTheDocument();
   expect(screen.getByRole('link', { name: /Payroll changes/ })).toHaveAttribute('href', '/p/payroll-changes');
-  expect(screen.getByRole('link', { name: /Add to payroll/ })).toHaveAttribute('href', '/p/onboarding');
+  expect(screen.getByRole('link', { name: /Add to payroll/ })).toHaveAttribute('href', '/p/onboarding/draft?step=add-to-payroll#step');
 });
 
 test('a restricted name looks the same as a word that matches nothing', () => {

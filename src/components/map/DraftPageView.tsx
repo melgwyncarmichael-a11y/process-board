@@ -6,7 +6,7 @@ import { MoveFocus } from './MoveFocus';
 import { ProcessMap } from './ProcessMap';
 import { StepBox } from './StepBox';
 import { StepsList } from './StepsList';
-import { type DraftLinks, draftLinks } from './links';
+import { type DraftLinks, draftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 
 type Props = { processId: string; name: string; view: DraftView; list?: boolean; step?: string };

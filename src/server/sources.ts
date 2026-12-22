@@ -3,7 +3,7 @@ import { LABELS, PRIVATE, type QuotePart, sentenceCase, stillHidden } from '@/li
 import type { Answer, Asked, SourceRow, SourcesView } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
 import { PEOPLE, type ExcerptPart, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
-import { answerNow, isCovered, needsPermission, statusOf } from './source-status';
+import { answerNow, canQuote, isCovered, needsPermission, statusOf } from './source-status';
 
 const nameOf = (id: string) => PEOPLE.find((p) => p.id === id)!.name;
 const list = new Intl.ListFormat('en-GB', { type: 'conjunction' });
@@ -126,7 +126,7 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
       usedBy: used ? record.draft?.number : undefined,
       usedInSteps: (record.draft?.steps ?? []).filter((s) => s.evidence.some((e) => e.sourceId === id)).length,
       personal: personalIn(source),
-      preview: excerpt?.map((line) => quoteFrom(source, line)),
+      preview: canQuote(source) ? excerpt?.map((line) => quoteFrom(source, line)) : undefined,
       visible: Object.fromEntries(visible.map((v) => [v.what, { by: nameOf(v.by), reason: v.reason }])),
       visibleKey: visibleKey(source),
       asksAgain:

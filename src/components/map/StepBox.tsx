@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { type DraftMap, around } from '@/lib/map';
-import type { DraftLinks } from './links';
+import type { DraftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { ConfidenceTag } from './ConfidenceTag';
 import { Neighbours } from './Neighbours';

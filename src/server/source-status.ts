@@ -28,6 +28,9 @@ export function statusOf({ consent, used, progress, visible }: SourceRecord): So
   return progress === undefined ? 'ready' : 'transcribing';
 }
 
+/** Its words may be shown, because everyone agrees now. */
+export const canQuote = (source: SourceRecord) => !['on_hold', 'refused'].includes(statusOf(source));
+
 export function countsOf(sources: SourceRecord[]): SourceCounts {
   const statuses = sources.map(statusOf);
   const count = (...which: SourceStatus[]) => statuses.filter((s) => which.includes(s)).length;

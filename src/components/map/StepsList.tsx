@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { type DraftMap, type Evidence, around } from '@/lib/map';
 import { ConfidenceTag } from './ConfidenceTag';
-import { type DraftLinks, placeId } from './links';
+import { type DraftLinks, placeId } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { Neighbours } from './Neighbours';
 

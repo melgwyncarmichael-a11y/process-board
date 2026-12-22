@@ -3,7 +3,7 @@ import { ICONS, ICON_SIZE } from '@/components/icons';
 import { type DraftMap, around, isSlow } from '@/lib/map';
 import { CARD, NAMES_WIDTH, layoutMap } from '@/lib/map-layout';
 import { CONFIDENCE, ConfidenceTag } from './ConfidenceTag';
-import { type DraftLinks, placeId } from './links';
+import { type DraftLinks, placeId } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { ScrollBox } from './ScrollBox';
 

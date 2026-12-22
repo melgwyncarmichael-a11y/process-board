@@ -32,6 +32,12 @@ test('by keyboard: read the words behind a step, then see the source', async ({ 
   await expect(box(page, 'Before the AI reads anything')).toContainText('HR–IT onboarding chat');
 });
 
+test('a step found by searching opens on the map', async ({ page }) => {
+  await page.goto('/?q=deliver+laptop');
+  await page.getByRole('link', { name: /^Deliver laptop/ }).click();
+  await expect(box(page, 'Deliver laptop')).toContainText('TechSupply says three working days');
+});
+
 test('when consent is taken back the words go at once, and return with it', async ({ page, context }) => {
   await rajSays(page, context, "No, don't use it");
   await page.goto(`${DRAFT}?step=chase-role`);
@@ -46,6 +52,10 @@ test('when consent is taken back the words go at once, and return with it', asyn
       expect(body).toContain('No evidence');
       expect(body).not.toMatch(WORDS);
     }
+  }
+  // The preview on Sources goes with them.
+  for (const kind of ['html', 'data'] as const) {
+    expect((await fetchAs(context, 'mei-lin', `${SOURCES}?preview=s1`, kind)).body).not.toMatch(WORDS);
   }
   await rajSays(page, context, 'Yes, use it');
   await page.goto(`${DRAFT}?step=chase-role`);

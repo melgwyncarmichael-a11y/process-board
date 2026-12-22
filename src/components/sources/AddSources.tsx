@@ -63,7 +63,7 @@ export function AddSources({ processId, taken, colleagues }: Props) {
 
   function show(added: Item[], tooMany: boolean) {
     attempt.current = crypto.randomUUID();
-    setItems([...items, ...added]);
+    setItems((all) => [...all, ...added]);
     setProblem(tooMany ? TOO_MANY : '');
     setMessage('');
     setPasting(false);
@@ -112,8 +112,8 @@ export function AddSources({ processId, taken, colleagues }: Props) {
     const ids = colleagues.map((c) => c.id);
     const checked = items.map((i) => (isBad(i) ? i : { ...i, problem: checkSource(i, taken, ids) ?? undefined }));
     const good = checked.filter((i) => !i.problem);
+    setItems(checked);
     if (good.length === 0) {
-      setItems(checked);
       setFocus({ to: 'problem' });
       return;
     }
@@ -121,16 +121,19 @@ export function AddSources({ processId, taken, colleagues }: Props) {
     setProblem('');
     try {
       const { errors } = await addSources(processId, good.map(toSend), attempt.current);
-      const left = checked.flatMap((i) => {
-        const at = good.indexOf(i);
-        if (at === -1) return [i];
-        return errors[at] ? [{ ...i, problem: errors[at] }] : [];
-      });
+      const sent = new Map(good.map((i, at) => [i.key, errors[at]]));
       const n = good.length - Object.keys(errors).length;
       attempt.current = crypto.randomUUID();
-      setItems(left);
+      // Starts from the list as it is now: more may have been chosen in the meantime.
+      setItems((all) =>
+        all.flatMap((i) => {
+          if (!sent.has(i.key)) return [i];
+          const problem = sent.get(i.key);
+          return problem ? [{ ...i, problem }] : [];
+        }),
+      );
       setMessage(n > 0 ? `Added ${count(n)}.` : '');
-      setFocus({ to: left.length > 0 ? 'problem' : 'message' });
+      setFocus({ to: n < checked.length ? 'problem' : 'message' });
     } catch {
       setProblem('Nothing was added. Check your connection, then try again.');
     } finally {

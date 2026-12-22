@@ -193,3 +193,16 @@ test('says in words what was found, and what the AI can see', () => {
     visible: '3 phone numbers visible to the AI',
   });
 });
+
+test.each(['waiting', 'refused'] as const)('%s: the words in the preview are not sent', (answer) => {
+  const onboarding = PROCESSES[0];
+  const [chat, ...rest] = onboarding.sources;
+  const people = [{ personId: 'mei-lin', answer: 'given' as const }, { personId: 'raj-kumar', answer }];
+  const record = { ...onboarding, sources: [{ ...chat, consent: { type: 'people' as const, people } }, ...rest] };
+  for (const id of ['mei-lin', 'raj-kumar', 'farah-aziz']) {
+    const view = sourcesFor(record, PEOPLE.find((p) => p.id === id)!)!;
+    expect(view.rows![0].preview).toBeUndefined();
+    expect(view.rows![1].preview).toBeDefined();
+    expect(JSON.stringify(view)).not.toContain('Need role to set access');
+  }
+});

@@ -9,6 +9,7 @@ import styles from './Sources.module.css';
 
 function noPreview({ status, personal }: SourceRow): string {
   if (status === 'on_hold' && personal.hidden === 'Not read yet') return 'Nothing is read until everyone has agreed.';
+  if (status === 'on_hold') return "The words aren't shown until everyone has agreed.";
   if (status === 'refused') return "This source isn't used, so there is nothing to preview.";
   if (status === 'transcribing') return 'Nothing to preview until the transcript is ready.';
   return "This version doesn't open files you add, so there is nothing to preview.";

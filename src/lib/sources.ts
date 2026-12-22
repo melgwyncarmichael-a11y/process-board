@@ -41,7 +41,7 @@ export type SourceRow = {
   usedInSteps: number;
   /** Personal data in it, in words: what is hidden, and what the AI can see. */
   personal: { hidden: string; visible?: string };
-  /** What the AI would see, line by line. Hidden words are only ever a label. */
+  /** What the AI would see, line by line, while everyone agrees. Hidden words are only ever a label. */
   preview?: QuotePart[][];
   /** For each thing the AI can see: who chose that, and why. */
   visible: Partial<Record<Private, Shown>>;
