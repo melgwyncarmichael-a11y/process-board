@@ -8,7 +8,10 @@ import { MAX_NOTE, type PermissionState } from '@/lib/sources';
 import { recordPermission } from '@/server/source-actions';
 import styles from './Sources.module.css';
 
-type Props = { processId: string; source: { id: string; name: string } };
+type Props = {
+  processId: string;
+  source: { id: string; name: string; visibleKey: string; sees: string };
+};
 
 export function RecordPermission({ processId, source }: Props) {
   const start: PermissionState = { values: { note: '' }, errors: {} };
@@ -18,9 +21,11 @@ export function RecordPermission({ processId, source }: Props) {
     <section className={`${styles.box} ${styles.ask}`} aria-labelledby="permission-heading">
       <h2 id="permission-heading">Permission to use {source.name}</h2>
       <p>The people in it are outside the company, so they can&apos;t answer here. Write down how they agreed.</p>
+      <p>{source.sees}</p>
       <form {...formProps} className={styles.section}>
         <input type="hidden" name="processId" value={processId} />
         <input type="hidden" name="sourceId" value={source.id} />
+        <input type="hidden" name="visible" value={source.visibleKey} />
         <div className={form.field}>
           <label htmlFor="note">How did they agree?</label>
           <p id="note-hint" className={form.hint}>

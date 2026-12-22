@@ -160,7 +160,7 @@
 }
 
 .name {
-  width: 32%;
+  width: 29%;
   overflow-wrap: anywhere;
 }
 
@@ -171,7 +171,7 @@
 }
 
 .consent {
-  width: 28%;
+  width: 22%;
   overflow-wrap: anywhere;
 }
 
@@ -214,4 +214,112 @@
   font: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+.side {
+  flex: 1 1 260px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+  min-width: 0;
+}
+
+/* These sit one above the other here, not in a row. */
+.side > section {
+  flex: none;
+}
+
+.panel {
+  overflow-wrap: anywhere;
+}
+
+.panel h2 {
+  font-size: 24px;
+}
+
+.excerpt {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--grey);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.hidden,
+.shown {
+  position: relative;
+  padding: 0 6px;
+  font-weight: 700;
+}
+
+.hidden {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.shown {
+  border: 2px solid var(--signal-text);
+  background: var(--paper);
+  color: var(--signal-text);
+}
+
+.settings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.settings li {
+  padding: 8px 0 4px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.setting {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 12px;
+}
+
+.promises {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 18px 20px;
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.promises h2 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+.promises ul,
+.promised ul {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 15px;
+}
+
+.promised {
+  padding-left: 14px;
+  border-left: 3px solid var(--ink);
+}
+
+.personal {
+  width: 22%;
+  overflow-wrap: anywhere;
+}
+
+.shownLine {
+  display: block;
 }

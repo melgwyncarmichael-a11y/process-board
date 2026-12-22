@@ -2,10 +2,13 @@ import Link from 'next/link';
 import { PageHeading } from '@/components/PageHeading';
 import form from '@/components/form/Form.module.css';
 import areas from '@/components/areas/Areas.module.css';
+import { PRIVATE, PRIVATE_KINDS, type Private, stillHidden } from '@/lib/privacy';
 import type { SourcesView as View } from '@/lib/sources';
 import { AddSources } from './AddSources';
 import { ConsentRequest } from './ConsentRequest';
 import { OutsideCompanies } from './OutsideCompanies';
+import { Preview } from './Preview';
+import { Promises } from './Promises';
 import { RecordPermission } from './RecordPermission';
 import { SourceTable } from './SourceTable';
 import styles from './Sources.module.css';
@@ -17,11 +20,24 @@ type Props = {
   /** From the address: the source this person wants to answer again about, or write down permission for. */
   answering?: string;
   permitting?: string;
+  previewing?: string;
+  /** Their yes didn't count, because more was shown to the AI while their page was open. */
+  changed?: boolean;
 };
 
-export function SourcesView({ processId, name, view, answering, permitting }: Props) {
+/** What someone outside the company should know before they agree. */
+function tellThem(visible: Private[]): string {
+  const hidden = stillHidden(visible);
+  const shown = visible.map((k) => PRIVATE[k]).join('; ');
+  return [shown && `Tell them the AI will see: ${shown}.`, hidden && `Hidden from the AI: ${hidden}.`]
+    .filter(Boolean)
+    .join(' ');
+}
+
+export function SourcesView({ processId, name, view, answering, permitting, previewing, changed }: Props) {
   const { total, rows, companies, asked, canAdd, colleagues } = view;
   const permission = rows?.find((r) => r.id === permitting && r.canRecordPermission);
+  const preview = rows?.find((r) => r.id === previewing) ?? rows?.find((r) => r.preview) ?? rows?.[0];
   const answered = asked.filter((a) => a.answer !== 'waiting');
   return (
     <>
@@ -32,12 +48,28 @@ export function SourcesView({ processId, name, view, answering, permitting }: Pr
             : `What shows how ${name} really runs.`}
         </p>
       </PageHeading>
+      {changed && (
+        <p role="status" className={styles.message}>
+          What the AI can see changed while your page was open. Please check it, then answer again.
+        </p>
+      )}
       {asked
         .filter((a) => a.answer === 'waiting' || a.id === answering)
         .map((a) => (
           <ConsentRequest key={a.id} processId={processId} processName={name} source={a} />
         ))}
-      {permission && <RecordPermission key={permission.id} processId={processId} source={permission} />}
+      {permission && (
+        <RecordPermission
+          key={permission.id}
+          processId={processId}
+          source={{
+            id: permission.id,
+            name: permission.name,
+            visibleKey: permission.visibleKey,
+            sees: tellThem(PRIVATE_KINDS.filter((k) => permission.visible[k])),
+          }}
+        />
+      )}
       <div className={areas.columns}>
         <div className={areas.main}>
           {canAdd && (
@@ -90,7 +122,11 @@ export function SourcesView({ processId, name, view, answering, permitting }: Pr
             </div>
           )}
         </div>
-        {companies && <OutsideCompanies processId={processId} companies={companies} canAdd={canAdd} />}
+        <div className={styles.side}>
+          {rows && <Preview processId={processId} source={preview} />}
+          <Promises />
+          {companies && <OutsideCompanies processId={processId} companies={companies} canAdd={canAdd} />}
+        </div>
       </div>
     </>
   );

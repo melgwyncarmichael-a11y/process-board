@@ -20,6 +20,12 @@ function Row({ row, base }: { row: SourceRow; base: string }) {
     <tr>
       <th scope="row" className={styles.name}>
         {row.name} <span className={`${form.hint} ${styles.line}`}>{row.size}</span>
+        {(row.preview || row.canManage) && (
+          <Link href={`${base}?preview=${row.id}#preview`} className={styles.link}>
+            {row.preview ? 'See what the AI sees' : 'See what stays hidden'}{' '}
+            <span className="visually-hidden">in {row.name}</span>
+          </Link>
+        )}
         {row.canManage && (
           <Link href={`${base}/${row.id}/remove`} className={styles.link}>
             Remove{' '}<span className="visually-hidden">{row.name}</span>
@@ -46,6 +52,10 @@ function Row({ row, base }: { row: SourceRow; base: string }) {
           </Link>
         )}
       </td>
+      <td className={styles.personal}>
+        {row.personal.hidden}{' '}
+        {row.personal.visible && <span className={`${styles.held} ${styles.shownLine}`}>{row.personal.visible}</span>}
+      </td>
       <td className={held ? styles.held : styles.status}>
         {STATUS[row.status]}
         {row.status === 'transcribing' && (
@@ -70,6 +80,7 @@ export function SourceTable({ processId, rows }: { processId: string; rows: Sour
             <th scope="col">Source</th>
             <th scope="col">Type</th>
             <th scope="col">Consent</th>
+            <th scope="col">Personal data</th>
             <th scope="col">Status</th>
           </tr>
         </thead>

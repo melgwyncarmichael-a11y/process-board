@@ -143,6 +143,8 @@ test('a new process, and very long names, fit at every width', async ({ page }) 
   await page.getByRole('button', { name: 'Add 1 source' }).click();
   await expect(page.getByRole('row', { name: /xxx\.pdf/ })).toBeVisible();
   await checkLayout(page, 'Sources · Laptop repairs');
+  await page.getByRole('link', { name: /Turn off… salary/ }).click();
+  await checkLayout(page, 'What the AI can see · Laptop repairs');
 });
 
 test.describe('without JavaScript', () => {

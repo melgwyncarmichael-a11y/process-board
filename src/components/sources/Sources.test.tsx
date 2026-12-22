@@ -6,6 +6,7 @@ import { addSources } from '@/server/source-actions';
 import { sourcesFor } from '@/server/sources';
 import { AddSources } from './AddSources';
 import { RemoveSource } from './RemoveSource';
+import { ShowToAi } from './ShowToAi';
 import { SourceTable } from './SourceTable';
 import { SourcesView } from './SourcesView';
 
@@ -67,9 +68,11 @@ test('transcribing shows how far it is, in words too', () => {
   expect(screen.getByRole('row', { name: /Month-end voice note/ })).toHaveTextContent('Transcribing, 60%');
 });
 
-test('someone who can only look gets no links', () => {
+test('someone who can only look can preview, and change nothing', () => {
   render(<SourceTable processId="onboarding" rows={seenBy('daniel-ong').rows!} />);
-  expect(screen.queryByRole('link')).not.toBeInTheDocument();
+  const links = screen.getAllByRole('link').map((a) => a.textContent);
+  expect(links).toHaveLength(4);
+  for (const link of links) expect(link).toMatch(/^See what the AI sees/);
 });
 
 test('the file box has no name and is in no form, so files cannot be sent', () => {
@@ -368,9 +371,30 @@ test('being asked again says what changed, who chose it and why', () => {
   pageOf(shown, 'raj-kumar', { changed: true });
   const ask = screen.getByRole('region', { name: /Can HR–IT onboarding chat be used/ });
   expect(ask).toHaveTextContent(
-    'You said yes before. Since then, Mei Lin chose to let the AI see phone numbers and email addresses in it. The reason: “To see who gets called”',
+    'Since then, Mei Lin chose to let the AI see phone numbers and email addresses in it. The reason: “To see who gets called”',
   );
+  expect(ask).toHaveTextContent('You said yes before.');
   expect(ask).toHaveTextContent('Still hidden: names of new joiners and outside people; salary, ID and bank details.');
   expect(ask.querySelector('input[name="visible"]')).toHaveValue('v1');
   expect(screen.getByText('What the AI can see changed while your page was open. Please check it, then answer again.')).toBeInTheDocument();
+});
+
+test('turning one off says who it affects, and needs a reason', async () => {
+  const [chat, email, sop] = seenBy('mei-lin').rows!;
+  const first = render(<ShowToAi processId="onboarding" source={chat} what="contact" />);
+  expect(screen.getByRole('heading', { name: 'Let the AI see phone numbers and email addresses?' })).toBeInTheDocument();
+  expect(screen.getByText(/Everyone else who agreed to this source is asked again/)).toBeInTheDocument();
+  expect(screen.getByText("Draft 3 read it with these hidden. That draft won't change.")).toBeInTheDocument();
+  expect(screen.getByRole('link', { name: 'Keep them hidden' })).toHaveAttribute('href', '/p/onboarding/sources?preview=s1');
+  const reason = screen.getByRole('textbox', { name: 'Why does the AI need them?' });
+  await userEvent.click(screen.getByRole('button', { name: 'Let the AI see them' }));
+  expect(await screen.findByText('Say why.')).toBeInTheDocument();
+  expect(reason).toHaveFocus();
+  first.unmount();
+  // Only Mei's own words, or no one's: nobody to ask.
+  for (const source of [email, sop]) {
+    const { unmount } = render(<ShowToAi processId="onboarding" source={source} what="pay" />);
+    expect(screen.queryByText(/asked again/)).not.toBeInTheDocument();
+    unmount();
+  }
 });
