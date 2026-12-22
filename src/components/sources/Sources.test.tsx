@@ -259,11 +259,15 @@ test('removing asks first, and says when a draft used it', () => {
   const [used, , , , unused] = seenBy('mei-lin').rows!;
   const { unmount } = render(<RemoveSource processId="onboarding" source={used} />);
   expect(screen.getByRole('heading', { name: 'Remove HR–IT onboarding chat?' })).toBeInTheDocument();
-  expect(screen.getByText("Draft 3 already used this source. The draft won't change.")).toBeInTheDocument();
+  expect(screen.getByText("4 steps in draft 3 use its words. They'll lose that evidence.")).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Keep it' })).toHaveAttribute('href', '/p/onboarding/sources');
   unmount();
+  // Read, but no step quotes it.
+  const sop = render(<RemoveSource processId="onboarding" source={seenBy('mei-lin').rows![2]} />);
+  expect(screen.getByText("Draft 3 already used this source. The draft won't change.")).toBeInTheDocument();
+  sop.unmount();
   render(<RemoveSource processId="onboarding" source={unused} />);
-  expect(screen.queryByText(/already used/)).not.toBeInTheDocument();
+  expect(screen.queryByText(/already used|use its words/)).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Remove it' })).toBeInTheDocument();
 });
 
@@ -384,7 +388,9 @@ test('turning one off says who it affects, and needs a reason', async () => {
   const first = render(<ShowToAi processId="onboarding" source={chat} what="contact" />);
   expect(screen.getByRole('heading', { name: 'Let the AI see phone numbers and email addresses?' })).toBeInTheDocument();
   expect(screen.getByText(/Everyone else who agreed to this source is asked again/)).toBeInTheDocument();
-  expect(screen.getByText("Draft 3 read it with these hidden. That draft won't change.")).toBeInTheDocument();
+  expect(
+    screen.getByText('Draft 3 read it with these hidden. Its words disappear from the map until everyone agrees.'),
+  ).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Keep them hidden' })).toHaveAttribute('href', '/p/onboarding/sources?preview=s1');
   const reason = screen.getByRole('textbox', { name: 'Why does the AI need them?' });
   await userEvent.click(screen.getByRole('button', { name: 'Let the AI see them' }));
@@ -395,6 +401,7 @@ test('turning one off says who it affects, and needs a reason', async () => {
   for (const source of [email, sop]) {
     const { unmount } = render(<ShowToAi processId="onboarding" source={source} what="pay" />);
     expect(screen.queryByText(/asked again/)).not.toBeInTheDocument();
+    expect(screen.getByText("Draft 3 read it with these hidden. That draft won't change.")).toBeInTheDocument();
     unmount();
   }
 });

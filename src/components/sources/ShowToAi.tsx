@@ -11,7 +11,7 @@ import { showToAi } from '@/server/privacy-actions';
 
 type Props = {
   processId: string;
-  source: Pick<SourceRow, 'id' | 'name' | 'asksAgain' | 'usedBy'>;
+  source: Pick<SourceRow, 'id' | 'name' | 'asksAgain' | 'usedBy' | 'usedInSteps'>;
   what: Private;
 };
 
@@ -29,7 +29,14 @@ export function ShowToAi({ processId, source, what }: Props) {
         {source.asksAgain && (
           <p>Everyone else who agreed to this source is asked again. It&apos;s on hold until they say yes.</p>
         )}
-        {source.usedBy && <p>Draft {source.usedBy} read it with these hidden. That draft won&apos;t change.</p>}
+        {source.usedBy && (
+          <p>
+            Draft {source.usedBy} read it with these hidden.{' '}
+            {source.asksAgain && source.usedInSteps > 0
+              ? 'Its words disappear from the map until everyone agrees.'
+              : "That draft won't change."}
+          </p>
+        )}
       </PageHeading>
       <form {...formProps} className={`${form.form} ${form.narrow}`}>
         <input type="hidden" name="processId" value={processId} />

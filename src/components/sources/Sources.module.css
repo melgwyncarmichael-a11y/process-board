@@ -248,24 +248,6 @@
   overflow-wrap: anywhere;
 }
 
-.hidden,
-.shown {
-  position: relative;
-  padding: 0 6px;
-  font-weight: 700;
-}
-
-.hidden {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.shown {
-  border: 2px solid var(--signal-text);
-  background: var(--paper);
-  color: var(--signal-text);
-}
-
 .settings {
   margin: 0;
   padding: 0;

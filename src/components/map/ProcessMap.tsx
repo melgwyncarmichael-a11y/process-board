@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ICONS, ICON_SIZE } from '@/components/icons';
 import { type DraftMap, around, isSlow } from '@/lib/map';
 import { CARD, NAMES_WIDTH, layoutMap } from '@/lib/map-layout';
+import { CONFIDENCE, ConfidenceTag } from './ConfidenceTag';
 import { type DraftLinks, placeId } from './links';
 import styles from './Map.module.css';
 import { ScrollBox } from './ScrollBox';
@@ -18,6 +19,7 @@ function inWords(draft: DraftMap, id: string): string {
     row.outside && 'outside company',
     ...waits.map((n) => `waits ${n.arrow.wait} first`),
     step.hasQuestion && 'the AI has a question',
+    step.confidence.level !== 'normal' && CONFIDENCE[step.confidence.level].toLowerCase(),
   ]
     .filter(Boolean)
     .join(', ');
@@ -109,6 +111,9 @@ export function ProcessMap({ draft, chosen, links }: Props) {
                 <span className={styles.cardName}>{steps[i].name}</span>
                 <span className="visually-hidden">, {inWords(draft, id)}</span>
               </Link>
+              <span className={styles.onCard} aria-hidden="true">
+                <ConfidenceTag level={steps[i].confidence.level} />
+              </span>
               {steps[i].hasQuestion && (
                 <span className={styles.mark} aria-hidden="true">
                   ?

@@ -1,10 +1,25 @@
 import Link from 'next/link';
-import { type DraftMap, around } from '@/lib/map';
+import { type DraftMap, type Evidence, around } from '@/lib/map';
+import { ConfidenceTag } from './ConfidenceTag';
 import { type DraftLinks, placeId } from './links';
 import styles from './Map.module.css';
 import { Neighbours } from './Neighbours';
 
 type Props = { draft: DraftMap; chosen?: string; links: DraftLinks };
+
+/** Such as "From: HR–IT onboarding chat, 2 Dec, 11:40, and 1 more". */
+function From({ evidence }: { evidence: Evidence[] }) {
+  const shown = evidence.flatMap((e) => (e.state === 'shown' ? [e] : []));
+  if (shown.length === 0) return null;
+  const [{ source, at }] = shown;
+  return (
+    <p>
+      <b>From:</b> {source}
+      {at && `, ${at}`}
+      {shown.length > 1 && `, and ${shown.length - 1} more`}
+    </p>
+  );
+}
 
 /** Everything the map says, in words. */
 export function StepsList({ draft, chosen, links }: Props) {
@@ -32,6 +47,8 @@ export function StepsList({ draft, chosen, links }: Props) {
               <Neighbours short label="After" list={after} links={links} />
               <Neighbours short label="Can come back from" list={backFrom} links={links} />
               <Neighbours short label="Can go back to" list={backTo} links={links} />
+              <From evidence={step.evidence} />
+              <ConfidenceTag level={step.confidence.level} />
               {step.hasQuestion && <p className={styles.slow}>The AI has a question</p>}
             </div>
           </li>

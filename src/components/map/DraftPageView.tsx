@@ -22,6 +22,8 @@ function summary({ rows, steps, arrows }: DraftMap): string {
     `${count(steps.length, 'step', 'steps')} · ${who.join(' and ')}.`,
     arrows.some(isSlow) && 'Red lines wait a day or more.',
     steps.some((s) => s.hasQuestion) && 'A red ? is a step the AI still has questions about.',
+    steps.some((s) => s.confidence.level === 'low') && '“Low confidence” marks a step the AI is less sure about.',
+    steps.some((s) => s.confidence.level === 'none') && "“No evidence” marks a step whose sources can't be used now.",
   ]
     .filter(Boolean)
     .join(' ');
@@ -82,7 +84,7 @@ export function DraftPageView({ processId, name, view, list = false, step }: Pro
         <p>{summary(draft)}</p>
       </PageHeading>
       <Steps draft={draft} chosen={chosen} links={links} />
-      {chosen && <StepBox draft={draft} id={chosen} list={list} links={links} />}
+      {chosen && <StepBox processId={processId} draft={draft} id={chosen} list={list} links={links} />}
       <MoveFocus step={chosen} />
     </>
   );

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import areas from '@/components/areas/Areas.module.css';
+import { Quote } from '@/components/Quote';
 import form from '@/components/form/Form.module.css';
 import { PRIVATE, PRIVATE_KINDS, sentenceCase } from '@/lib/privacy';
 import type { SourceRow } from '@/lib/sources';
@@ -27,16 +28,7 @@ export function Preview({ processId, source }: { processId: string; source?: Sou
             <div className={styles.excerpt}>
               {source.preview.map((line, i) => (
                 <p key={i}>
-                  {line.map((part, n) =>
-                    typeof part === 'string' ? (
-                      part
-                    ) : (
-                      <span key={n} className={part.visible ? styles.shown : styles.hidden}>
-                        {part.label}
-                        {part.visible ? ', visible to the AI' : <span className="visually-hidden">, hidden</span>}
-                      </span>
-                    ),
-                  )}
+                  <Quote parts={line} />
                 </p>
               ))}
             </div>

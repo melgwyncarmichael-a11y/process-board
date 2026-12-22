@@ -9,7 +9,15 @@ export function RemoveSource({ processId, source }: { processId: string; source:
     <>
       <PageHeading title={`Remove ${source.name}?`}>
         <p>It goes for everyone working on this process.</p>
-        {source.usedBy && <p>Draft {source.usedBy} already used this source. The draft won&apos;t change.</p>}
+        {source.usedBy &&
+          (source.usedInSteps > 0 ? (
+            <p>
+              {source.usedInSteps === 1 ? '1 step' : `${source.usedInSteps} steps`} in draft {source.usedBy}{' '}
+              {source.usedInSteps === 1 ? "uses its words. It'll" : "use its words. They'll"} lose that evidence.
+            </p>
+          ) : (
+            <p>Draft {source.usedBy} already used this source. The draft won&apos;t change.</p>
+          ))}
       </PageHeading>
       <form action={removeSource} className={form.actions}>
         <input type="hidden" name="processId" value={processId} />

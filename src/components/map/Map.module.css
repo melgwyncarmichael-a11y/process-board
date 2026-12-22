@@ -165,6 +165,61 @@
   text-align: center;
 }
 
+.tag {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 1px 8px;
+  border: 1.5px solid var(--ink);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+.noEvidence {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+/* On the top edge of a card, clear of the lines above it and of the question mark. */
+.onCard {
+  position: absolute;
+  top: -11px;
+  left: -4px;
+  display: flex;
+  pointer-events: none;
+}
+
+.onCard .tag {
+  padding: 0 4px;
+  line-height: 18px;
+  letter-spacing: -0.01em;
+}
+
+.evidence {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.evidence li {
+  padding-left: 14px;
+  border-left: 3px solid var(--ink);
+}
+
+.evidence .lost {
+  border-left: 3px dashed var(--mute);
+}
+
+.box h3 {
+  font-size: 16px;
+}
+
 .box {
   display: flex;
   flex-direction: column;

@@ -21,8 +21,8 @@ export default async function ShowToAiPage({ params, searchParams }: PageProps<'
     <ProcessFrame processId={processId} viewing="sources">
       {(p) => {
         if (!source || !kind) return null;
-        const { id, name, asksAgain, usedBy } = source;
-        return <ShowToAi processId={p.id} source={{ id, name, asksAgain, usedBy }} what={kind} />;
+        const { id, name, asksAgain, usedBy, usedInSteps } = source;
+        return <ShowToAi processId={p.id} source={{ id, name, asksAgain, usedBy, usedInSteps }} what={kind} />;
       }}
     </ProcessFrame>
   );
