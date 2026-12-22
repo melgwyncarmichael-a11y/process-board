@@ -1,5 +1,6 @@
 import 'server-only';
 import type { Label, Private } from '@/lib/privacy';
+import type { Arrow, Row } from '@/lib/map';
 import type { Answer, SourceKind } from '@/lib/sources';
 import type { AccessLevel, Role, VersionStatus } from '@/lib/types';
 import type { Due } from '@/lib/when';
@@ -79,11 +80,11 @@ export type ProcessRecord = {
   sources: SourceRecord[];
   /** Outside companies that do part of the work. They have no login. */
   companies?: CompanyRecord[];
-  draft?: { number: number };
+  /** Rows keep their own names, so removing a company later leaves the draft as it was. */
+  draft?: { number: number; rows: Row[]; steps: { id: string; name: string; rowId: string }[]; arrows: Arrow[] };
   /** Open questions from the AI, by who should answer them. */
-  questionsFor?: { personId: string; count: number; pushBacks: number; due: Due }[];
+  questionsFor?: { personId: string; count: number; pushBacks: number; due: Due; stepIds: string[] }[];
   accessRequests?: { personId: string; role: Role; due: Due }[];
-  steps?: { id: string; name: string; team: string }[];
   version?: {
     number: number;
     status: VersionStatus;
@@ -118,6 +119,19 @@ export const PEOPLE: Person[] = [
   { id: 'omar-hassan', name: 'Omar Hassan', job: 'Procurement', teams: ['Procurement'] },
   { id: 'grace-lim', name: 'Grace Lim', job: 'Legal', teams: ['Legal'] },
 ];
+
+type Draft = NonNullable<ProcessRecord['draft']>;
+const draftOf = (
+  number: number,
+  rows: [id: string, name: string, outside?: 'outside'][],
+  steps: [id: string, name: string, rowId: string][],
+  arrows: [from: string, to: string, wait?: string, waitDays?: number][],
+): Draft => ({
+  number,
+  rows: rows.map(([id, name, outside]) => ({ id, name, outside: Boolean(outside) })),
+  steps: steps.map(([id, name, rowId]) => ({ id, name, rowId })),
+  arrows: arrows.map(([from, to, wait, waitDays]) => ({ from, to, wait, waitDays })),
+});
 
 const given = (...ids: string[]): SourceRecord['consent'] => ({
   type: 'people',
@@ -199,23 +213,43 @@ export const PROCESSES: ProcessRecord[] = [
       ['IT ticket export', 'tickets', '140 rows, last 90 days', waiting('raj-kumar'), { inTasks: 'the IT ticket export' }],
     ]),
     companies: [{ id: 'techsupply', name: 'TechSupply', does: 'Delivers laptops' }],
-    draft: { number: 3 },
-    steps: [
-      { id: 'offer-signed', name: 'Email HR: offer signed', team: 'Hiring manager' },
-      { id: 'ask-it-laptop', name: 'Ask IT for laptop on WhatsApp', team: 'HR operations' },
-      { id: 'chase-role', name: 'Chase role and approval', team: 'IT' },
-      { id: 'set-up-laptop', name: 'Set up laptop and accounts', team: 'IT' },
-      { id: 'email-salary', name: 'Email salary file to payroll', team: 'HR operations' },
-      { id: 'add-to-payroll', name: 'Add to payroll', team: 'Payroll' },
-      { id: 'plan-first-week', name: 'Plan first week', team: 'Hiring manager' },
-    ],
+    draft: draftOf(
+      3,
+      [
+        ['hiring-manager', 'Hiring manager'],
+        ['hr-operations', 'HR operations'],
+        ['it', 'IT'],
+        ['techsupply', 'TechSupply', 'outside'],
+        ['payroll', 'Payroll'],
+      ],
+      [
+        ['offer-signed', 'Email HR: offer signed', 'hiring-manager'],
+        ['ask-it-laptop', 'Ask IT for laptop on WhatsApp', 'hr-operations'],
+        ['chase-role', 'Chase role and approval', 'it'],
+        ['deliver-laptop', 'Deliver laptop', 'techsupply'],
+        ['set-up-laptop', 'Set up laptop and accounts', 'it'],
+        ['email-salary', 'Email salary file to payroll', 'hr-operations'],
+        ['add-to-payroll', 'Add to payroll', 'payroll'],
+        ['plan-first-week', 'Plan first week', 'hiring-manager'],
+      ],
+      [
+        ['offer-signed', 'ask-it-laptop'],
+        ['offer-signed', 'plan-first-week'],
+        ['ask-it-laptop', 'chase-role', '2 days', 2],
+        ['chase-role', 'deliver-laptop'],
+        ['deliver-laptop', 'set-up-laptop', '3 days', 3],
+        ['ask-it-laptop', 'email-salary'],
+        ['email-salary', 'add-to-payroll', 'weekly file'],
+      ],
+    ),
     version: {
       number: 1,
       status: 'in_review',
       verifications: [
         { personId: 'mei-lin', steps: 2, at: '2026-12-17T11:00:00+08:00' },
         { personId: 'arjun-rao', steps: 2, at: '2026-12-17T16:00:00+08:00' },
-        { personId: 'raj-kumar', steps: 2, at: '2026-12-18T09:20:00+08:00' },
+        // Two IT steps, and TechSupply's, because they have no login and he works with them.
+        { personId: 'raj-kumar', steps: 3, at: '2026-12-18T09:20:00+08:00' },
       ],
       waitingOn: [{ personId: 'siti-rahman', steps: 1, due: { date: '2026-12-18' } }],
     },
@@ -300,10 +334,51 @@ export const PROCESSES: ProcessRecord[] = [
       ],
       ['HR–IT chat', 'chat', '54 messages, Dec', waiting('mei-lin'), { inTasks: 'your HR–IT chat' }],
     ]),
-    draft: { number: 2 },
+    draft: draftOf(
+      2,
+      [
+        ['hiring-manager', 'Hiring manager'],
+        ['hr-operations', 'HR operations'],
+        ['talent', 'Talent'],
+      ],
+      [
+        ['ask-for-role', 'Ask to fill a role', 'hiring-manager'],
+        ['agree-budget', 'Agree the role and budget', 'hr-operations'],
+        ['post-advert', 'Post the advert', 'talent'],
+        ['shortlist', 'Shortlist people', 'talent'],
+        ['check-shortlist', 'Check the shortlist', 'hiring-manager'],
+        ['book-interviews', 'Book interviews', 'talent'],
+        ['interview', 'Interview and score', 'hiring-manager'],
+        ['make-offer', 'Make the offer', 'hr-operations'],
+        ['say-no', 'Send the rejection email', 'talent'],
+      ],
+      [
+        ['ask-for-role', 'agree-budget'],
+        ['agree-budget', 'post-advert', '1 week', 7],
+        ['post-advert', 'shortlist'],
+        ['shortlist', 'check-shortlist'],
+        ['check-shortlist', 'shortlist'],
+        ['check-shortlist', 'book-interviews'],
+        ['book-interviews', 'interview', '3 days', 3],
+        ['interview', 'make-offer'],
+        ['interview', 'say-no'],
+      ],
+    ),
     questionsFor: [
-      { personId: 'mei-lin', count: 2, pushBacks: 1, due: { date: '2026-12-19' } },
-      { personId: 'arjun-rao', count: 2, pushBacks: 0, due: { date: '2026-12-19' } },
+      {
+        personId: 'mei-lin',
+        count: 2,
+        pushBacks: 1,
+        due: { date: '2026-12-19' },
+        stepIds: ['agree-budget', 'make-offer'],
+      },
+      {
+        personId: 'arjun-rao',
+        count: 2,
+        pushBacks: 0,
+        due: { date: '2026-12-19' },
+        stepIds: ['check-shortlist', 'interview'],
+      },
     ],
   },
   {
@@ -382,12 +457,23 @@ export const PROCESSES: ProcessRecord[] = [
         ),
       ],
     ]),
-    draft: { number: 4 },
-    steps: [
-      { id: 'submit-receipts', name: 'Submit receipts', team: 'Sales' },
-      { id: 'check-policy', name: 'Check against policy', team: 'Finance' },
-      { id: 'pay-claim', name: 'Pay the claim', team: 'Payroll' },
-    ],
+    draft: draftOf(
+      4,
+      [
+        ['sales', 'Sales'],
+        ['finance', 'Finance'],
+        ['payroll', 'Payroll'],
+      ],
+      [
+        ['submit-receipts', 'Submit receipts', 'sales'],
+        ['check-policy', 'Check against policy', 'finance'],
+        ['pay-claim', 'Pay the claim', 'payroll'],
+      ],
+      [
+        ['submit-receipts', 'check-policy'],
+        ['check-policy', 'pay-claim', 'weekly run'],
+      ],
+    ),
     version: {
       number: 2,
       status: 'approved',
@@ -435,10 +521,30 @@ export const PROCESSES: ProcessRecord[] = [
         ),
       ],
     ]),
-    draft: { number: 1 },
+    draft: draftOf(
+      1,
+      [
+        ['asking-team', 'Team that asks'],
+        ['procurement', 'Procurement'],
+        ['finance', 'Finance'],
+      ],
+      [
+        ['ask-for-supplier', 'Ask for a new supplier', 'asking-team'],
+        ['send-form', 'Send the supplier form', 'procurement'],
+        ['get-bank-details', 'Get bank details on headed paper', 'procurement'],
+        ['check-supplier', 'Check the supplier by hand', 'finance'],
+        ['add-supplier', 'Add the supplier for payment', 'finance'],
+      ],
+      [
+        ['ask-for-supplier', 'send-form'],
+        ['send-form', 'get-bank-details', '4 days', 4],
+        ['get-bank-details', 'check-supplier'],
+        ['check-supplier', 'add-supplier'],
+      ],
+    ),
     questionsFor: [
-      { personId: 'priya-nair', count: 1, pushBacks: 0, due: { date: '2026-12-19' } },
-      { personId: 'omar-hassan', count: 1, pushBacks: 0, due: { date: '2026-12-19' } },
+      { personId: 'priya-nair', count: 1, pushBacks: 0, due: { date: '2026-12-19' }, stepIds: ['check-supplier'] },
+      { personId: 'omar-hassan', count: 1, pushBacks: 0, due: { date: '2026-12-19' }, stepIds: ['get-bank-details'] },
     ],
   },
   {
@@ -470,11 +576,25 @@ export const PROCESSES: ProcessRecord[] = [
         ),
       ],
     ]),
-    draft: { number: 2 },
+    draft: draftOf(
+      2,
+      [
+        ['hr', 'HR'],
+      ],
+      [
+        ['write-concern', 'Write down the concern', 'hr'],
+        ['name-person', 'Name a person and a date', 'hr'],
+        ['hold-hearing', 'Hold the hearing', 'hr'],
+      ],
+      [
+        ['write-concern', 'name-person'],
+        ['name-person', 'hold-hearing', '5 days', 5],
+      ],
+    ),
     version: {
       number: 1,
       status: 'approved',
-      verifications: [{ personId: 'daniel-ong', steps: 1, at: '2026-12-02T10:00:00+08:00' }],
+      verifications: [{ personId: 'daniel-ong', steps: 3, at: '2026-12-02T10:00:00+08:00' }],
       waitingOn: [],
     },
   },
@@ -486,7 +606,7 @@ export const ACTIVITY: ActivityRecord[] = [
     id: 'a1',
     processId: 'onboarding',
     actor: 'Raj Kumar',
-    text: 'verified 2 IT steps in Onboarding',
+    text: 'verified 3 steps in Onboarding',
     at: '2026-12-18T09:20:00+08:00',
   },
   {

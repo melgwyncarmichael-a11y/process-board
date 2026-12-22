@@ -1,0 +1,32 @@
+/** Who does the steps in one row of the map: a team, or an outside company. */
+export type Row = { id: string; name: string; outside: boolean };
+export type MapStep = { id: string; name: string; rowId: string; hasQuestion: boolean };
+/** wait: what to write beside the arrow. waitDays: how long it takes, if known. */
+export type Arrow = { from: string; to: string; wait?: string; waitDays?: number };
+/** Steps are in the order the work happens. */
+export type DraftMap = { number: number; rows: Row[]; steps: MapStep[]; arrows: Arrow[] };
+export type DraftView = { canSee: false } | { canSee: true; draft: DraftMap | null };
+
+export const isSlow = ({ waitDays = 0 }: Arrow) => waitDays >= 1;
+
+export type Neighbour = { step: MapStep; row: Row; arrow: Arrow };
+
+/** Everything the lines around a step say, for people who read it instead. */
+export function around({ rows, steps, arrows }: DraftMap, id: string) {
+  const at = (stepId: string) => steps.findIndex((s) => s.id === stepId);
+  const other = (arrow: Arrow, stepId: string): Neighbour => {
+    const step = steps[at(stepId)];
+    return { step, row: rows.find((r) => r.id === step.rowId)!, arrow };
+  };
+  const into = arrows.filter((a) => a.to === id).map((a) => other(a, a.from));
+  const out = arrows.filter((a) => a.from === id).map((a) => other(a, a.to));
+  const earlier = (n: Neighbour) => at(n.step.id) < at(id);
+  return {
+    after: into.filter(earlier),
+    /** Later steps that send work back here. */
+    backFrom: into.filter((n) => !earlier(n)),
+    then: out.filter((n) => at(n.step.id) > at(id)),
+    /** Earlier steps, or itself when the step is repeated. */
+    backTo: out.filter((n) => at(n.step.id) <= at(id)),
+  };
+}

@@ -36,7 +36,7 @@ test.each([
 
 test('tiles count only what the person can see', () => {
   expect(home('mei-lin').tiles).toEqual({ blocking: 1, yours: 3, verifiedThisMonth: 2, approved: 1 });
-  expect(home('daniel-ong').tiles).toEqual({ blocking: 0, yours: 4, verifiedThisMonth: 1, approved: 2 });
+  expect(home('daniel-ong').tiles).toEqual({ blocking: 0, yours: 4, verifiedThisMonth: 3, approved: 2 });
 });
 
 test('the approver gets a task once every step is verified', () => {
@@ -86,7 +86,7 @@ test('the sample data agrees with itself', () => {
   for (const a of ACTIVITY) expect(PROCESSES.some((p) => p.id === a.processId)).toBe(true);
   const onboarding = PROCESSES[0];
   const sent = [...onboarding.version!.verifications, ...onboarding.version!.waitingOn];
-  expect(sent.reduce((sum, v) => sum + v.steps, 0)).toBe(onboarding.steps!.length);
+  expect(sent.reduce((sum, v) => sum + v.steps, 0)).toBe(onboarding.draft!.steps.length);
 });
 
 test('a summary carries counts, not who is behind them', () => {

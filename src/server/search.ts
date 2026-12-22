@@ -6,7 +6,9 @@ import { PEOPLE, PROCESSES, type Person, type ProcessRecord } from './sample-dat
 
 /** Steps this role may know about. Viewers see approved maps only. */
 export function searchableSteps(record: ProcessRecord, role: Role) {
-  return role !== 'viewer' || record.version?.status === 'approved' ? (record.steps ?? []) : [];
+  if (!record.draft || (role === 'viewer' && record.version?.status !== 'approved')) return [];
+  const { rows, steps } = record.draft;
+  return steps.map(({ id, name, rowId }) => ({ id, name, team: rows.find((r) => r.id === rowId)!.name }));
 }
 
 /** Searches only processes this person can see, and people named on them. */

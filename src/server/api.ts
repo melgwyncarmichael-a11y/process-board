@@ -3,12 +3,14 @@ import type { Areas } from '@/lib/areas';
 import type { Group, GroupListItem } from '@/lib/groups';
 import type { HomeData } from '@/lib/home';
 import type { Library } from '@/lib/library';
+import type { DraftView } from '@/lib/map';
 import type { NewProcessOptions } from '@/lib/new-process';
 import type { SearchResults } from '@/lib/search';
 import type { SourcesView } from '@/lib/sources';
 import type { ProcessSummary } from '@/lib/types';
 import { summaryFor } from './access';
 import { areasFor } from './areas';
+import { draftFor } from './draft';
 import { groupFor, groupsFor } from './groups';
 import { homeFor } from './home';
 import { libraryFor } from './library';
@@ -24,6 +26,8 @@ export interface Api {
   getProcess(id: string): Promise<ProcessSummary | null>;
   /** A process's sources, or null if this person can't open it or there is no such process. */
   getSources(processId: string): Promise<SourcesView | null>;
+  /** A process's latest draft, or null if this person can't open it or there is no such process. */
+  getDraft(processId: string): Promise<DraftView | null>;
   /** Tasks, processes and activity for the signed-in person. */
   getHome(): Promise<HomeData>;
   /** Processes, steps and people the signed-in person may see. */
@@ -49,6 +53,10 @@ export const api: Api = {
   async getSources(processId) {
     const record = (await getData()).records.find((p) => p.id === processId);
     return record ? sourcesFor(record, await getViewer()) : null;
+  },
+  async getDraft(processId) {
+    const record = (await getData()).records.find((p) => p.id === processId);
+    return record ? draftFor(record, await getViewer()) : null;
   },
   async getHome() {
     const { records, activity } = await getData();
