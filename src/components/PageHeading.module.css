@@ -9,7 +9,8 @@
 }
 
 .text {
-  flex: 1 1 280px;
+  /* Wide enough for a long word in the title. Buttons go underneath when there is no room. */
+  flex: 1 1 420px;
   display: flex;
   flex-direction: column;
   gap: 8px;

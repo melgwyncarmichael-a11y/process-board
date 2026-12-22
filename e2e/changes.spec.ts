@@ -119,3 +119,17 @@ test.describe('without JavaScript', () => {
     await expect(h1(page, 'Recruitment, draft 3')).toBeVisible();
   });
 });
+
+test('the title never breaks in the middle of a word', async ({ page }) => {
+  await page.goto(`${DRAFT}?compare=1`);
+  for (const width of [400, 700, 900, 1000, 1100, 1211, 1280]) {
+    await page.setViewportSize({ width, height: 900 });
+    const lines = await page.getByRole('heading', { level: 1 }).evaluate((h) => {
+      const word = document.createRange();
+      word.setStart(h.firstChild!, 0);
+      word.setEnd(h.firstChild!, 'Recruitment'.length);
+      return word.getClientRects().length;
+    });
+    expect(lines, `at ${width}px`).toBe(1);
+  }
+});
