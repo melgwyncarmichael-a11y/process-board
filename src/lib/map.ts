@@ -1,6 +1,21 @@
+import type { QuotePart } from './privacy';
+
 /** Who does the steps in one row of the map: a team, or an outside company. */
 export type Row = { id: string; name: string; outside: boolean };
-export type MapStep = { id: string; name: string; rowId: string; hasQuestion: boolean };
+export type MapStep = {
+  id: string;
+  name: string;
+  rowId: string;
+  hasQuestion: boolean;
+  evidence: Evidence[];
+  confidence: Confidence;
+};
+export type Evidence =
+  | { state: 'shown'; sourceId: string; source: string; at?: string; quote: QuotePart[] }
+  /** On hold, or someone said no. */
+  | { state: 'not_usable'; sourceId: string; source: string }
+  | { state: 'removed' };
+export type Confidence = { level: 'normal' } | { level: 'low' | 'none'; why: string };
 /** wait: what to write beside the arrow. waitDays: how long it takes, if known. */
 export type Arrow = { from: string; to: string; wait?: string; waitDays?: number };
 /** Steps are in the order the work happens. */

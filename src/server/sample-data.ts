@@ -60,6 +60,16 @@ export type SourceRecord = {
   inTasks?: string;
 };
 
+export type StepRecord = {
+  id: string;
+  name: string;
+  rowId: string;
+  /** The words it came from. Up to 200 characters each. */
+  evidence: { sourceId: string; quote: ExcerptPart[]; at?: string }[];
+  /** The AI's own words, when it is less sure: why, and what to do. */
+  doubt?: string;
+};
+
 export type ExcerptPart = string | { label: Label };
 export type VisibleRecord = { id: string; what: Private; by: string; reason: string };
 
@@ -81,7 +91,7 @@ export type ProcessRecord = {
   /** Outside companies that do part of the work. They have no login. */
   companies?: CompanyRecord[];
   /** Rows keep their own names, so removing a company later leaves the draft as it was. */
-  draft?: { number: number; rows: Row[]; steps: { id: string; name: string; rowId: string }[]; arrows: Arrow[] };
+  draft?: { number: number; rows: Row[]; steps: StepRecord[]; arrows: Arrow[] };
   /** Open questions from the AI, by who should answer them. */
   questionsFor?: { personId: string; count: number; pushBacks: number; due: Due; stepIds: string[] }[];
   accessRequests?: { personId: string; role: Role; due: Due }[];
@@ -120,16 +130,35 @@ export const PEOPLE: Person[] = [
   { id: 'grace-lim', name: 'Grace Lim', job: 'Legal', teams: ['Legal'] },
 ];
 
+/** `{NAME}` and the like in a line become labels. */
+const parts = (line: string): ExcerptPart[] =>
+  line
+    .split(/(\{[A-Z]+\})/)
+    .filter(Boolean)
+    .map((part) => (part[0] === '{' ? { label: part.slice(1, -1) as Label } : part));
+
 type Draft = NonNullable<ProcessRecord['draft']>;
 const draftOf = (
   number: number,
   rows: [id: string, name: string, outside?: 'outside'][],
-  steps: [id: string, name: string, rowId: string][],
+  steps: [
+    id: string,
+    name: string,
+    rowId: string,
+    evidence: [sourceId: string, quote: string, at?: string][],
+    doubt?: string,
+  ][],
   arrows: [from: string, to: string, wait?: string, waitDays?: number][],
 ): Draft => ({
   number,
   rows: rows.map(([id, name, outside]) => ({ id, name, outside: Boolean(outside) })),
-  steps: steps.map(([id, name, rowId]) => ({ id, name, rowId })),
+  steps: steps.map(([id, name, rowId, evidence, doubt]) => ({
+    id,
+    name,
+    rowId,
+    evidence: evidence.map(([sourceId, quote, at]) => ({ sourceId, quote: parts(quote), at })),
+    doubt,
+  })),
   arrows: arrows.map(([from, to, wait, waitDays]) => ({ from, to, wait, waitDays })),
 });
 
@@ -147,12 +176,6 @@ type Listed = [name: string, kind: SourceKind, size: string, consent: SourceReco
 const sourcesBy = (addedBy: string, list: Listed[]): SourceRecord[] =>
   list.map(([name, kind, size, consent, rest], i) => ({ id: `s${i + 1}`, name, kind, size, addedBy, consent, ...rest }));
 
-/** `{NAME}` and the like in a line become labels. */
-const parts = (line: string): ExcerptPart[] =>
-  line
-    .split(/(\{[A-Z]+\})/)
-    .filter(Boolean)
-    .map((part) => (part[0] === '{' ? { label: part.slice(1, -1) as Label } : part));
 type Found = Partial<Record<Private, string>>;
 const checked = (found: Found, ...lines: string[]): Partial<SourceRecord> => ({
   found: Object.entries(found).map(([hides, text]) => ({ hides: hides as Private, text })),
@@ -223,14 +246,57 @@ export const PROCESSES: ProcessRecord[] = [
         ['payroll', 'Payroll'],
       ],
       [
-        ['offer-signed', 'Email HR: offer signed', 'hiring-manager'],
-        ['ask-it-laptop', 'Ask IT for laptop on WhatsApp', 'hr-operations'],
-        ['chase-role', 'Chase role and approval', 'it'],
-        ['deliver-laptop', 'Deliver laptop', 'techsupply'],
-        ['set-up-laptop', 'Set up laptop and accounts', 'it'],
-        ['email-salary', 'Email salary file to payroll', 'hr-operations'],
-        ['add-to-payroll', 'Add to payroll', 'payroll'],
-        ['plan-first-week', 'Plan first week', 'hiring-manager'],
+        [
+          'offer-signed', 'Email HR: offer signed', 'hiring-manager',
+          [
+            ['s2', 'Arjun emailed me the signed offer this morning.', '1 Dec'],
+            ['s4', 'Once they sign, I email HR the same day.', 'at 0:21'],
+          ],
+        ],
+        [
+          'ask-it-laptop', 'Ask IT for laptop on WhatsApp', 'hr-operations',
+          [
+            ['s1', 'Hi Raj, new joiner {NAME} starts Monday, sales team. Laptop pls', '2 Dec, 09:14'],
+          ],
+        ],
+        [
+          'chase-role', 'Chase role and approval', 'it',
+          [
+            ['s1', 'Which role? Need role to set access', '2 Dec, 11:40'],
+            ['s1', "can't create accounts without manager approval", '3 Dec, 16:06'],
+          ],
+        ],
+        [
+          'deliver-laptop', 'Deliver laptop', 'techsupply',
+          [
+            ['s1', 'TechSupply says three working days from the order.', '4 Dec, 10:21'],
+          ],
+        ],
+        [
+          'set-up-laptop', 'Set up laptop and accounts', 'it',
+          [
+            ['s1', 'Laptop is here. Accounts done, {NAME} can log in on Monday', '5 Dec, 18:30'],
+          ],
+        ],
+        [
+          'email-salary', 'Email salary file to payroll', 'hr-operations',
+          [
+            ['s2', "Salary details in the attached spreadsheet, for this week's file.", '2 Dec'],
+          ],
+        ],
+        [
+          'add-to-payroll', 'Add to payroll', 'payroll',
+          [
+            ['s2', 'Monthly salary {SALARY}, paid to {BANK}.', '2 Dec'],
+          ],
+        ],
+        [
+          'plan-first-week', 'Plan first week', 'hiring-manager',
+          [
+            ['s4', 'I plan their first week myself, usually a few days before.', 'at 1:48'],
+          ],
+          'It rests on one voice note. Ask another manager to check it.',
+        ],
       ],
       [
         ['offer-signed', 'ask-it-laptop'],
@@ -342,15 +408,64 @@ export const PROCESSES: ProcessRecord[] = [
         ['talent', 'Talent'],
       ],
       [
-        ['ask-for-role', 'Ask to fill a role', 'hiring-manager'],
-        ['agree-budget', 'Agree the role and budget', 'hr-operations'],
-        ['post-advert', 'Post the advert', 'talent'],
-        ['shortlist', 'Shortlist people', 'talent'],
-        ['check-shortlist', 'Check the shortlist', 'hiring-manager'],
-        ['book-interviews', 'Book interviews', 'talent'],
-        ['interview', 'Interview and score', 'hiring-manager'],
-        ['make-offer', 'Make the offer', 'hr-operations'],
-        ['say-no', 'Send the rejection email', 'talent'],
+        [
+          'ask-for-role', 'Ask to fill a role', 'hiring-manager',
+          [
+            ['s1', 'The manager asks HR to open the role.', 'section 1'],
+            ['s8', 'Sales executive, open since October, two on the shortlist.', 'row 12'],
+          ],
+        ],
+        [
+          'agree-budget', 'Agree the role and budget', 'hr-operations',
+          [
+            ['s1', 'Agree the role and the budget before the advert goes out.', 'section 2'],
+          ],
+        ],
+        [
+          'post-advert', 'Post the advert', 'talent',
+          [
+            ['s2', 'What you will do, who you will work with, and how to apply.', 'page 1'],
+            ['s9', 'Questions? Write to {EMAIL}.'],
+          ],
+        ],
+        [
+          'shortlist', 'Shortlist people', 'talent',
+          [
+            ['s4', '{NAME} looks strong, but asked about start date twice.', '12 Nov, 15:20'],
+          ],
+        ],
+        [
+          'check-shortlist', 'Check the shortlist', 'hiring-manager',
+          [
+            ['s4', 'Two of these are too junior. Can you send me three more?', '13 Nov, 09:05'],
+          ],
+        ],
+        [
+          'book-interviews', 'Book interviews', 'talent',
+          [
+            ['s5', 'Could you do Tuesday at ten?', '18 Nov'],
+            ['s7', 'I ask the panel for times first, then I write to {NAME}.', 'at 0:50'],
+          ],
+        ],
+        [
+          'interview', 'Interview and score', 'hiring-manager',
+          [
+            ['s3', 'Score each answer from 1 to 5, and write one example.', 'page 1'],
+          ],
+        ],
+        [
+          'make-offer', 'Make the offer', 'hr-operations',
+          [
+            ['s1', 'HR sends the offer once the manager has chosen.', 'section 5'],
+          ],
+          'It rests on one line in a guide. Ask HR operations to check it.',
+        ],
+        [
+          'say-no', 'Send the rejection email', 'talent',
+          [
+            ['s6', 'Thank you for your time. We have chosen someone else for this role.'],
+          ],
+        ],
       ],
       [
         ['ask-for-role', 'agree-budget'],
@@ -465,9 +580,26 @@ export const PROCESSES: ProcessRecord[] = [
         ['payroll', 'Payroll'],
       ],
       [
-        ['submit-receipts', 'Submit receipts', 'sales'],
-        ['check-policy', 'Check against policy', 'finance'],
-        ['pay-claim', 'Pay the claim', 'payroll'],
+        [
+          'submit-receipts', 'Submit receipts', 'sales',
+          [
+            ['s5', 'I keep receipts in the car and do them all at month end.', 'at 0:12'],
+            ['s2', 'Date, amount, reason, receipt attached yes or no.', 'page 1'],
+          ],
+        ],
+        [
+          'check-policy', 'Check against policy', 'finance',
+          [
+            ['s1', 'Claims above the limit need a manager before Finance.', 'section 4'],
+          ],
+        ],
+        [
+          'pay-claim', 'Pay the claim', 'payroll',
+          [
+            ['s4', 'Claims approved by Wednesday go in the Friday run.', '6 Nov, 10:02'],
+            ['s6', 'Claim, submitted, approved, paid, days taken.', 'headings'],
+          ],
+        ],
       ],
       [
         ['submit-receipts', 'check-policy'],
@@ -529,11 +661,37 @@ export const PROCESSES: ProcessRecord[] = [
         ['finance', 'Finance'],
       ],
       [
-        ['ask-for-supplier', 'Ask for a new supplier', 'asking-team'],
-        ['send-form', 'Send the supplier form', 'procurement'],
-        ['get-bank-details', 'Get bank details on headed paper', 'procurement'],
-        ['check-supplier', 'Check the supplier by hand', 'finance'],
-        ['add-supplier', 'Add the supplier for payment', 'finance'],
+        [
+          'ask-for-supplier', 'Ask for a new supplier', 'asking-team',
+          [
+            ['s1', 'Company name, what they supply, who asked for them.', 'page 1'],
+          ],
+          'It rests on one line in a form. Ask a team that buys things to check it.',
+        ],
+        [
+          'send-form', 'Send the supplier form', 'procurement',
+          [
+            ['s2', 'Please fill in the attached form and send it back to me.', '3 Nov'],
+          ],
+        ],
+        [
+          'get-bank-details', 'Get bank details on headed paper', 'procurement',
+          [
+            ['s2', 'Please send the account {BANK} on headed paper.', '7 Nov'],
+          ],
+        ],
+        [
+          'check-supplier', 'Check the supplier by hand', 'finance',
+          [
+            ['s3', 'I still check every new supplier by hand.', '10 Nov, 14:30'],
+          ],
+        ],
+        [
+          'add-supplier', 'Add the supplier for payment', 'finance',
+          [
+            ['s3', 'Checked. Adding them for payment now.', '11 Nov, 09:45'],
+          ],
+        ],
       ],
       [
         ['ask-for-supplier', 'send-form'],
@@ -582,9 +740,24 @@ export const PROCESSES: ProcessRecord[] = [
         ['hr', 'HR'],
       ],
       [
-        ['write-concern', 'Write down the concern', 'hr'],
-        ['name-person', 'Name a person and a date', 'hr'],
-        ['hold-hearing', 'Hold the hearing', 'hr'],
+        [
+          'write-concern', 'Write down the concern', 'hr',
+          [
+            ['s1', 'The manager writes down the concern and sends it to HR.', 'section 2'],
+          ],
+        ],
+        [
+          'name-person', 'Name a person and a date', 'hr',
+          [
+            ['s1', 'Every concern gets a named person and a date.', 'section 3'],
+          ],
+        ],
+        [
+          'hold-hearing', 'Hold the hearing', 'hr',
+          [
+            ['s2', 'Tell {NAME} the date in writing.', 'item 1'],
+          ],
+        ],
       ],
       [
         ['write-concern', 'name-person'],

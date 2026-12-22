@@ -11,6 +11,8 @@ export const isPrivate = (value: unknown): value is Private => PRIVATE_KINDS.som
 /** What stands in for hidden words. The words themselves are never kept or sent. */
 export const LABELS = { NAME: 'names', SALARY: 'pay', BANK: 'pay', ID: 'pay', PHONE: 'contact', EMAIL: 'contact' } as const;
 export type Label = keyof typeof LABELS;
+/** A piece of a quote. visible: someone let the AI see what is behind the label. */
+export type QuotePart = string | { label: Label; visible: boolean };
 
 export const PROMISES = [
   'The map is for improving work, not for performance reviews.',

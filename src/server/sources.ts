@@ -1,8 +1,8 @@
 import 'server-only';
-import { LABELS, PRIVATE, sentenceCase, stillHidden } from '@/lib/privacy';
+import { LABELS, PRIVATE, type QuotePart, sentenceCase, stillHidden } from '@/lib/privacy';
 import type { Answer, Asked, SourceRow, SourcesView } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
-import { PEOPLE, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
+import { PEOPLE, type ExcerptPart, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
 import { answerNow, isCovered, needsPermission, statusOf } from './source-status';
 
 const nameOf = (id: string) => PEOPLE.find((p) => p.id === id)!.name;
@@ -68,6 +68,14 @@ function personalIn(source: SourceRecord): SourceRow['personal'] {
 const shownAnyway = ({ visible = [] }: SourceRecord) =>
   visible.length > 0 ? { visible: `${sentenceCase(list.format(visible.map((v) => PRIVATE[v.what])))} visible to the AI` } : {};
 
+/** Marks each label with whether the AI can see what is behind it. */
+export const quoteFrom = ({ visible = [] }: SourceRecord, line: ExcerptPart[]): QuotePart[] =>
+  line.map((part) =>
+    typeof part === 'string'
+      ? part
+      : { label: part.label, visible: visible.some((v) => v.what === LABELS[part.label]) },
+  );
+
 export const visibleKey = ({ visible = [] }: SourceRecord) => visible.map((v) => v.id).join(' ');
 
 function askedAbout(source: SourceRecord, person: Person): Asked[] {
@@ -116,14 +124,9 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
       canRecordPermission: can.canAddSources && permission,
       canManage: canRemoveSource(record, source, person),
       usedBy: used ? record.draft?.number : undefined,
+      usedInSteps: (record.draft?.steps ?? []).filter((s) => s.evidence.some((e) => e.sourceId === id)).length,
       personal: personalIn(source),
-      preview: excerpt?.map((line) =>
-        line.map((part) =>
-          typeof part === 'string'
-            ? part
-            : { label: part.label, visible: visible.some((v) => v.what === LABELS[part.label]) },
-        ),
-      ),
+      preview: excerpt?.map((line) => quoteFrom(source, line)),
       visible: Object.fromEntries(visible.map((v) => [v.what, { by: nameOf(v.by), reason: v.reason }])),
       visibleKey: visibleKey(source),
       asksAgain:

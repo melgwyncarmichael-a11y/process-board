@@ -1,5 +1,5 @@
 import { MAX_NAME } from './new-process';
-import type { Label, Private } from './privacy';
+import type { Private, QuotePart } from './privacy';
 
 /** In the order people choose from. */
 export const KINDS = {
@@ -37,10 +37,12 @@ export type SourceRow = {
   canManage: boolean;
   /** The draft that used it. */
   usedBy?: number;
+  /** How many steps in that draft quote it. */
+  usedInSteps: number;
   /** Personal data in it, in words: what is hidden, and what the AI can see. */
   personal: { hidden: string; visible?: string };
   /** What the AI would see, line by line. Hidden words are only ever a label. */
-  preview?: (string | { label: Label; visible: boolean })[][];
+  preview?: QuotePart[][];
   /** For each thing the AI can see: who chose that, and why. */
   visible: Partial<Record<Private, Shown>>;
   visibleKey: string;
