@@ -207,6 +207,11 @@
   list-style: none;
 }
 
+.words {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 .evidence li {
   padding-left: 14px;
   border-left: 3px solid var(--ink);

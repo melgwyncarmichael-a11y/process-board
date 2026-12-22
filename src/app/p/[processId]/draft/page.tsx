@@ -10,7 +10,8 @@ export async function generateMetadata({ params }: PageProps<'/p/[processId]/dra
 
 export default async function DraftPage({ params, searchParams }: PageProps<'/p/[processId]/draft'>) {
   const { processId } = await params;
-  const { view: shown, step } = await searchParams;
+  const { view: shown, step, ask, answer } = await searchParams;
+  const one = (value?: string | string[]) => (typeof value === 'string' ? value : undefined);
   const view = await api.getDraft(processId);
   return (
     <ProcessFrame processId={processId} viewing="draft">
@@ -21,7 +22,9 @@ export default async function DraftPage({ params, searchParams }: PageProps<'/p/
             name={p.name}
             view={view}
             list={shown === 'list'}
-            step={typeof step === 'string' ? step : undefined}
+            step={one(step)}
+            ask={one(ask)}
+            answer={one(answer)}
           />
         )
       }

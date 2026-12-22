@@ -1,14 +1,15 @@
 import Link from 'next/link';
 import { type DraftMap, around } from '@/lib/map';
+import form from '@/components/form/Form.module.css';
 import type { DraftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 import { ConfidenceTag } from './ConfidenceTag';
 import { Neighbours } from './Neighbours';
-import { StepEvidence } from './StepEvidence';
+import { EvidenceList } from './StepEvidence';
 
-type Props = { processId: string; draft: DraftMap; id: string; list: boolean; links: DraftLinks };
+type Props = { processId: string; draft: DraftMap; id: string; list: boolean; links: DraftLinks; questionId?: string };
 
-export function StepBox({ processId, draft, id, list, links }: Props) {
+export function StepBox({ processId, draft, id, list, links, questionId }: Props) {
   const step = draft.steps.find((s) => s.id === id)!;
   const row = draft.rows.find((r) => r.id === step.rowId)!;
   const { after, backFrom, then, backTo } = around(draft, id);
@@ -27,14 +28,36 @@ export function StepBox({ processId, draft, id, list, links }: Props) {
           <p>{step.confidence.why}</p>
         </>
       )}
-      {step.hasQuestion && <p className={styles.slow}>The AI has a question about this step.</p>}
+      {questionId && (
+        <p>
+          <Link href={links.question(questionId, id)} className={styles.slow}>
+            The AI has a question about this step.
+          </Link>
+        </p>
+      )}
       {after.length === 0 && <p>Starts the process.</p>}
       <Neighbours label="Comes after" list={after} links={links} />
       <Neighbours label="Can come back from" list={backFrom} links={links} />
       <Neighbours label="Then" list={then} links={links} />
       <Neighbours label="Can go back to" list={backTo} links={links} />
       {then.length === 0 && <p>Last step.</p>}
-      <StepEvidence processId={processId} evidence={step.evidence} />
+      <h3 id="evidence">Where this came from</h3>
+      <EvidenceList processId={processId} evidence={step.evidence} labelledBy="evidence" />
+      {step.answers.length > 0 && (
+        <>
+          <h3 id="answers">Answers for the next draft</h3>
+          <ul className={styles.evidence} aria-labelledby="answers">
+            {step.answers.map((a, i) => (
+              <li key={i}>
+                <p className={styles.words}>“{a.text}”</p>{' '}
+                <p className={form.hint}>
+                  {a.by}, {a.at}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
       <p>
         <Link href={links.back(id)}>Back to the {list ? 'list' : 'map'}</Link>
       </p>

@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { ICONS, ICON_SIZE } from '@/components/icons';
 import { PageHeading } from '@/components/PageHeading';
 import { type DraftMap, type DraftView, isSlow } from '@/lib/map';
+import { Questions } from '@/components/questions/Questions';
 import { MoveFocus } from './MoveFocus';
 import { ProcessMap } from './ProcessMap';
 import { StepBox } from './StepBox';
@@ -9,7 +10,7 @@ import { StepsList } from './StepsList';
 import { type DraftLinks, draftLinks } from '@/lib/draft-links';
 import styles from './Map.module.css';
 
-type Props = { processId: string; name: string; view: DraftView; list?: boolean; step?: string };
+type Props = { processId: string; name: string; view: DraftView; list?: boolean; step?: string; ask?: string; answer?: string };
 
 const count = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 
@@ -51,7 +52,7 @@ function ViewSwitch({ list, step, links }: { list: boolean; step?: string; links
   );
 }
 
-export function DraftPageView({ processId, name, view, list = false, step }: Props) {
+export function DraftPageView({ processId, name, view, list = false, step, ask, answer }: Props) {
   if (!view.canSee) {
     return (
       <PageHeading title={`${name}: draft`}>
@@ -61,8 +62,7 @@ export function DraftPageView({ processId, name, view, list = false, step }: Pro
       </PageHeading>
     );
   }
-  const { draft } = view;
-  if (!draft) {
+  if (!view.draft) {
     return (
       <PageHeading title={`${name}: no draft yet`}>
         <p>The AI drafts the map from your sources.</p>
@@ -72,6 +72,7 @@ export function DraftPageView({ processId, name, view, list = false, step }: Pro
       </PageHeading>
     );
   }
+  const { draft, questions } = view;
   const links = draftLinks(processId, list);
   const chosen = draft.steps.find((s) => s.id === step)?.id;
   const Steps = list ? StepsList : ProcessMap;
@@ -84,8 +85,29 @@ export function DraftPageView({ processId, name, view, list = false, step }: Pro
         <p>{summary(draft)}</p>
       </PageHeading>
       <Steps draft={draft} chosen={chosen} links={links} />
-      {chosen && <StepBox processId={processId} draft={draft} id={chosen} list={list} links={links} />}
+      {chosen && (
+        <StepBox
+          processId={processId}
+          draft={draft}
+          id={chosen}
+          list={list}
+          links={links}
+          questionId={questions.open.find((q) => q.step.id === chosen)?.id}
+        />
+      )}
       <MoveFocus step={chosen} />
+      {/* After MoveFocus, so that opening a question wins. */}
+      <Questions
+        processId={processId}
+        name={name}
+        draftNumber={draft.number}
+        view={questions}
+        list={list}
+        links={links}
+        chosen={chosen}
+        ask={ask}
+        answer={answer}
+      />
     </>
   );
 }

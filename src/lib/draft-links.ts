@@ -7,6 +7,11 @@ export function draftLinks(processId: string, list: boolean) {
   return {
     view: href,
     step: (id: string) => `${href(list, id)}#step`,
+    /** One question, with the chosen step still open. mode: also open its answer box, or the list of people to ask. */
+    question: (id: string, step?: string, mode?: 'ask' | 'answer') => {
+      const at = href(list, step);
+      return `${at}${mode ? `${at.includes('?') ? '&' : '?'}${mode}=${encodeURIComponent(id)}` : ''}#q-${id}`;
+    },
     back: (id: string) => `${href(list)}#${placeId(id)}`,
   };
 }

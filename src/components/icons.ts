@@ -6,6 +6,7 @@ import {
   House,
   Image,
   Inbox,
+  Info,
   Key,
   Layers,
   List,
@@ -22,6 +23,7 @@ import {
   Shield,
   Stamp,
   Ticket,
+  TriangleAlert,
   Upload,
 } from 'lucide-react';
 
@@ -40,6 +42,8 @@ export const ICONS = {
   verify: CircleCheck,
   approve: Stamp,
   answer: MessageSquare,
+  pushBack: TriangleAlert,
+  gap: Info,
   accessRequest: Key,
   consent: Pen,
   restricted: Lock,
