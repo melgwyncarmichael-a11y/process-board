@@ -45,6 +45,18 @@ test('typed words are still there after a reload, and nobody else is sent them',
   }
 });
 
+test("the owner, who could answer it too, is not sent what someone else has typed", async ({ page, context }) => {
+  await as(context, 'mei-lin');
+  await page.goto(DRAFT);
+  await box(page, BUDGET).fill('The advert often goes first');
+  await expect(card(page, BUDGET).getByText(/^Saved at/)).toBeVisible();
+  for (const kind of ['html', 'data'] as const) {
+    expect((await fetchAs(context, 'mei-lin', DRAFT, kind)).body).toContain('The advert often goes first');
+    const owner = await fetchAs(context, 'arjun-rao', `${DRAFT}?answer=q1`, kind);
+    expect(owner.body).not.toContain('The advert often goes first');
+  }
+});
+
 test('passed on, then answered: every count follows', async ({ page, context }) => {
   await page.goto('/');
   await expect(page.getByText('2 questions from the AI')).toBeVisible();
