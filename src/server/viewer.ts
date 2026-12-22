@@ -9,6 +9,7 @@ const SWITCHABLE = [
   'mei-lin',
   'raj-kumar',
   'siti-rahman',
+  'arjun-rao',
   'daniel-ong',
   'farah-aziz',
   'ben-carter',

@@ -75,7 +75,7 @@ test('splits processes into yours and ones you can view', () => {
 
 test('the sample data agrees with itself', () => {
   for (const p of PROCESSES) {
-    const named = [...(p.questionsFor ?? []), ...(p.version?.waitingOn ?? []), ...(p.version?.verifications ?? [])];
+    const named = [...(p.questions ?? []).map((q) => ({ personId: q.forId })), ...(p.version?.waitingOn ?? []), ...(p.version?.verifications ?? [])];
     for (const { personId } of named) expect(roleFor(p, person(personId)), `${personId} on ${p.id}`).not.toBeNull();
     for (const { personId } of [...(p.version?.waitingOn ?? []), ...(p.version?.verifications ?? [])]) {
       expect(p.members.find((m) => m.personId === personId)?.laneIds, `${personId} on ${p.id}`).not.toHaveLength(0);

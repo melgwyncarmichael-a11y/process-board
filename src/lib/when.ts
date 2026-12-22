@@ -6,7 +6,7 @@ const DAY = 86_400_000;
 
 /** The calendar day in Singapore, as a number of days, so days can be compared. */
 const dayNumber = (d: Date) => Date.parse(new Intl.DateTimeFormat('en-CA', { timeZone: ZONE }).format(d)) / DAY;
-const shortDate = (d: Date) =>
+export const shortDate = (d: Date) =>
   new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, day: 'numeric', month: 'short' }).format(d);
 
 export function dueLabel(due: Due, now: Date): string {
@@ -16,6 +16,14 @@ export function dueLabel(due: Due, now: Date): string {
   if (due.by === 'week') return 'This week';
   if (days === 0) return 'Today';
   return days === 1 ? 'Tomorrow' : shortDate(date);
+}
+
+/** Such as "at 09:42", or "on 21 Dec" for another day. */
+export function savedLabel(at: string, now: Date): string {
+  const then = new Date(at);
+  if (dayNumber(then) !== dayNumber(now)) return `on ${shortDate(then)}`;
+  const time = new Intl.DateTimeFormat('en-GB', { timeZone: ZONE, hour: '2-digit', minute: '2-digit' }).format(then);
+  return `at ${time}`;
 }
 
 /** "Today", "Yesterday" or "16 Dec". */

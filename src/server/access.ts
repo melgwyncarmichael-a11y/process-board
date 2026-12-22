@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Capabilities, ProcessSummary, Role } from '@/lib/types';
 import { type GroupRecord, PEOPLE, type Person, type ProcessRecord } from './sample-data';
+import { openQuestions } from './question-status';
 import { countsOf } from './source-status';
 
 const membership = (record: ProcessRecord, person: Person) => record.members.find((m) => m.personId === person.id);
@@ -45,7 +46,7 @@ export function capabilitiesFor(record: ProcessRecord, person: Person): Capabili
 
 /** What this person's browser may receive. Without a role, that is only the name. */
 export function summaryFor(record: ProcessRecord, person: Person, groups: GroupRecord[] = []): ProcessSummary {
-  const { id, name, area, level, sources, draft, questionsFor = [], version } = record;
+  const { id, name, area, level, sources, draft, version } = record;
   const role = roleFor(record, person);
   if (!role) return { access: 'none', id, name };
   const group = groups.find((g) => g.id === record.groupId);
@@ -61,7 +62,7 @@ export function summaryFor(record: ProcessRecord, person: Person, groups: GroupR
     role,
     can: capabilitiesFor(record, person),
     sources: countsOf(sources),
-    draft: draft && { number: draft.number, openQuestions: questionsFor.reduce((sum, q) => sum + q.count, 0) },
+    draft: draft && { number: draft.number, openQuestions: openQuestions(record).length },
     version: version && {
       number: version.number,
       status: version.status,

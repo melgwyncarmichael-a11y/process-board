@@ -1,25 +1,11 @@
 import 'server-only';
 import type { Confidence, DraftView, Evidence } from '@/lib/map';
+import { shortDate } from '@/lib/when';
 import { roleFor } from './access';
-import type { Person, ProcessRecord, SourceRecord, StepRecord } from './sample-data';
-import { statusOf } from './source-status';
-import { quoteFrom } from './sources';
-
-/**
- * The words a step came from. Only words that everyone still agrees to leave the server.
- * A source that can't be used is listed once, after the rest, and one that was removed isn't named.
- */
-function evidenceFor(step: StepRecord, sources: SourceRecord[]): Evidence[] {
-  const shown: Evidence[] = [];
-  const lost = new Map<string, Evidence>();
-  for (const { sourceId, quote, at } of step.evidence) {
-    const source = sources.find((s) => s.id === sourceId);
-    if (!source) lost.set(sourceId, { state: 'removed' });
-    else if (statusOf(source) !== 'read') lost.set(sourceId, { state: 'not_usable', sourceId, source: source.name });
-    else shown.push({ state: 'shown', sourceId, source: source.name, at, quote: quoteFrom(source, quote) });
-  }
-  return [...shown, ...lost.values()];
-}
+import { evidenceFor } from './evidence';
+import { isLatest, openQuestions } from './question-status';
+import { nameOf, questionsFor } from './questions';
+import type { Person, ProcessRecord, StepRecord } from './sample-data';
 
 const NO_EVIDENCE =
   'Nothing it came from can be used now. Add a source, or ask someone who knows this step to check it.';
@@ -40,10 +26,10 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
   if (!role) return null;
   // Everyone with a role above viewer may see evidence, so there is nothing more to check here.
   if (role === 'viewer') return { canSee: false };
-  const { draft, questionsFor = [], sources } = record;
+  const { draft, questions = [], sources } = record;
   if (!draft) return { canSee: true, draft: null };
   const { number, rows, steps, arrows } = draft;
-  const asked = new Set(questionsFor.flatMap((q) => q.stepIds));
+  const asked = new Set(openQuestions(record).map((q) => q.stepId));
   return {
     canSee: true,
     draft: {
@@ -53,8 +39,14 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
       steps: steps.map((step) => {
         const { id, name, rowId } = step;
         const evidence = evidenceFor(step, sources);
-        return { id, name, rowId, hasQuestion: asked.has(id), evidence, confidence: confidenceIn(step, evidence) };
+        const answers = questions.flatMap(({ stepId, answer, ...q }) =>
+          answer && stepId === id && isLatest(record, q)
+            ? [{ text: answer.text, by: nameOf(answer.by), at: shortDate(new Date(answer.at)) }]
+            : [],
+        );
+        return { id, name, rowId, hasQuestion: asked.has(id), evidence, confidence: confidenceIn(step, evidence), answers };
       }),
     },
+    questions: questionsFor(record, person)!,
   };
 }

@@ -3,6 +3,8 @@ import type { HomeData, ProcessItem, Task } from '@/lib/home';
 import type { GrantedProcess } from '@/lib/types';
 import { type Due, agoLabel, dueLabel } from '@/lib/when';
 import { summaryFor } from './access';
+import { openQuestions } from './question-status';
+import { canAnswer } from './questions';
 import { ACTIVITY, PEOPLE, PROCESSES, type Person, type ProcessRecord, SAMPLE_NOW } from './sample-data';
 import { answerNow } from './source-status';
 
@@ -51,16 +53,18 @@ export function tasksOn({ record, process: p }: Visible, person: Person, now: Da
     }
   }
 
-  for (const q of mine(record.questionsFor)) {
-    const pushBacks = q.pushBacks ? `, ${count(q.pushBacks, 'push-back')}` : '';
+  const asked = openQuestions(record).filter((q) => q.forId === person.id && canAnswer(record, q, person));
+  if (asked.length > 0) {
+    const n = asked.filter((q) => q.kind === 'pushback').length;
+    const pushBacks = n > 0 ? `, ${count(n, 'push-back')}` : '';
     tasks.push({
       id: `${id}-answer`,
       kind: 'answer',
-      title: `${count(q.count, 'question')} from the AI${pushBacks}`,
+      title: `${count(asked.length, 'question')} from the AI${pushBacks}`,
       detail: `${name}, draft ${draft?.number}`,
-      due: q.due,
+      due: asked.map((q) => q.due).sort((a, b) => a.date.localeCompare(b.date))[0],
       blocking: false,
-      href: `${base}/draft`,
+      href: `${base}/draft#q-${asked[0].id}`,
       action: 'Answer',
     });
   }

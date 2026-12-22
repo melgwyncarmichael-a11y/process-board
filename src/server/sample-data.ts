@@ -1,6 +1,7 @@
 import 'server-only';
 import type { Label, Private } from '@/lib/privacy';
 import type { Arrow, Row } from '@/lib/map';
+import type { QuestionKind } from '@/lib/questions';
 import type { Answer, SourceKind } from '@/lib/sources';
 import type { AccessLevel, Role, VersionStatus } from '@/lib/types';
 import type { Due } from '@/lib/when';
@@ -70,6 +71,24 @@ export type StepRecord = {
   doubt?: string;
 };
 
+export type QuestionRecord = {
+  id: string;
+  /** The draft it was asked about. */
+  draft: number;
+  stepId: string;
+  kind: QuestionKind;
+  ask: string;
+  because: StepRecord['evidence'];
+  forId: string;
+  due: Due;
+  /** For kind 'company': what to add if the answer is yes. */
+  company?: { name: string; does: string };
+  /** What each person has typed but not sent. */
+  unsent?: Record<string, { text: string; at: string }>;
+  /** companyId: the outside company this answer added. */
+  answer?: { by: string; at: string; text: string; companyId?: string };
+};
+
 export type ExcerptPart = string | { label: Label };
 export type VisibleRecord = { id: string; what: Private; by: string; reason: string };
 
@@ -92,8 +111,8 @@ export type ProcessRecord = {
   companies?: CompanyRecord[];
   /** Rows keep their own names, so removing a company later leaves the draft as it was. */
   draft?: { number: number; rows: Row[]; steps: StepRecord[]; arrows: Arrow[] };
-  /** Open questions from the AI, by who should answer them. */
-  questionsFor?: { personId: string; count: number; pushBacks: number; due: Due; stepIds: string[] }[];
+  /** What the AI asked about this draft and earlier ones. */
+  questions?: QuestionRecord[];
   accessRequests?: { personId: string; role: Role; due: Due }[];
   version?: {
     number: number;
@@ -137,6 +156,22 @@ const parts = (line: string): ExcerptPart[] =>
     .filter(Boolean)
     .map((part) => (part[0] === '{' ? { label: part.slice(1, -1) as Label } : part));
 
+type Quoted = [sourceId: string, quote: string, at?: string];
+const quotes = (list: Quoted[]) => list.map(([sourceId, quote, at]) => ({ sourceId, quote: parts(quote), at }));
+type Asking = [stepId: string, kind: QuestionKind, forId: string, ask: string, because: Quoted[], rest?: Partial<QuestionRecord>];
+const asking = (draft: number, date: string, list: Asking[]): QuestionRecord[] =>
+  list.map(([stepId, kind, forId, ask, because, rest], i) => ({
+    id: `q${i + 1}`,
+    draft,
+    stepId,
+    kind,
+    forId,
+    ask,
+    because: quotes(because),
+    due: { date },
+    ...rest,
+  }));
+
 type Draft = NonNullable<ProcessRecord['draft']>;
 const draftOf = (
   number: number,
@@ -145,7 +180,7 @@ const draftOf = (
     id: string,
     name: string,
     rowId: string,
-    evidence: [sourceId: string, quote: string, at?: string][],
+    evidence: Quoted[],
     doubt?: string,
   ][],
   arrows: [from: string, to: string, wait?: string, waitDays?: number][],
@@ -156,7 +191,7 @@ const draftOf = (
     id,
     name,
     rowId,
-    evidence: evidence.map(([sourceId, quote, at]) => ({ sourceId, quote: parts(quote), at })),
+    evidence: quotes(evidence),
     doubt,
   })),
   arrows: arrows.map(([from, to, wait, waitDays]) => ({ from, to, wait, waitDays })),
@@ -308,6 +343,35 @@ export const PROCESSES: ProcessRecord[] = [
         ['email-salary', 'add-to-payroll', 'weekly file'],
       ],
     ),
+    questions: asking(2, '2026-12-16', [
+      [
+        'email-salary', 'pushback', 'siti-rahman',
+        "You said HR creates the HRIS record after the start date. Then payroll can't read from it for the first pay run. Does payroll always run from the emailed spreadsheet for new joiners?",
+        [
+          ['s2', "Salary details in the attached spreadsheet, for this week's file.", '2 Dec'],
+          ['s3', 'Payroll reads new joiners from the HRIS.', 'section 5'],
+        ],
+        {
+          answer: {
+            by: 'siti-rahman',
+            at: '2026-12-16T10:00:00+08:00',
+            text: 'Yes, for the first month. After that payroll uses the HRIS.',
+          },
+        },
+      ],
+      [
+        'ask-it-laptop', 'gap', 'raj-kumar',
+        'Who decides which accounts a new joiner gets: the hiring manager, IT or a role template?',
+        [['s1', "can't create accounts without manager approval", '3 Dec, 16:06']],
+        {
+          answer: {
+            by: 'raj-kumar',
+            at: '2026-12-16T14:00:00+08:00',
+            text: "The manager tells us the role. We follow that role's list.",
+          },
+        },
+      ],
+    ]),
     version: {
       number: 1,
       status: 'in_review',
@@ -479,22 +543,32 @@ export const PROCESSES: ProcessRecord[] = [
         ['interview', 'say-no'],
       ],
     ),
-    questionsFor: [
-      {
-        personId: 'mei-lin',
-        count: 2,
-        pushBacks: 1,
-        due: { date: '2026-12-19' },
-        stepIds: ['agree-budget', 'make-offer'],
-      },
-      {
-        personId: 'arjun-rao',
-        count: 2,
-        pushBacks: 0,
-        due: { date: '2026-12-19' },
-        stepIds: ['check-shortlist', 'interview'],
-      },
-    ],
+    questions: asking(2, '2026-12-19', [
+      [
+        'agree-budget', 'pushback', 'mei-lin',
+        'The guide says the budget is agreed before the advert goes out. The tracker shows a role advertised before it had one. Which one really happens?',
+        [
+          ['s1', 'Agree the role and the budget before the advert goes out.', 'section 2'],
+          ['s8', 'Finance analyst, advert live, budget to be agreed.', 'row 21'],
+        ],
+      ],
+      [
+        'make-offer', 'gap', 'mei-lin',
+        'Who decides the salary in the offer: the hiring manager or HR operations?',
+        [['s1', 'HR sends the offer once the manager has chosen.', 'section 5']],
+      ],
+      [
+        'check-shortlist', 'gap', 'arjun-rao',
+        'What happens when the manager turns down the whole shortlist: is the advert posted again, or does Talent search further?',
+        [['s4', 'Two of these are too junior. Can you send me three more?', '13 Nov, 09:05']],
+      ],
+      [
+        'interview', 'company', 'arjun-rao',
+        'Your emails mention TalentCheck sending test scores before the interview. Is it an outside company?',
+        [['s5', 'TalentCheck sends the test score the day before.', '19 Nov']],
+        { company: { name: 'TalentCheck', does: 'Tests people before the interview' } },
+      ],
+    ]),
   },
   {
     id: 'payroll-changes',
@@ -700,10 +774,18 @@ export const PROCESSES: ProcessRecord[] = [
         ['check-supplier', 'add-supplier'],
       ],
     ),
-    questionsFor: [
-      { personId: 'priya-nair', count: 1, pushBacks: 0, due: { date: '2026-12-19' }, stepIds: ['check-supplier'] },
-      { personId: 'omar-hassan', count: 1, pushBacks: 0, due: { date: '2026-12-19' }, stepIds: ['get-bank-details'] },
-    ],
+    questions: asking(1, '2026-12-19', [
+      [
+        'check-supplier', 'gap', 'priya-nair',
+        "What do you check by hand that the supplier form doesn't cover?",
+        [['s3', 'I still check every new supplier by hand.', '10 Nov, 14:30']],
+      ],
+      [
+        'get-bank-details', 'gap', 'omar-hassan',
+        'What happens when a supplier sends their bank details without headed paper?',
+        [['s2', 'Please send the account {BANK} on headed paper.', '7 Nov']],
+      ],
+    ]),
   },
   {
     id: 'disciplinary-cases',

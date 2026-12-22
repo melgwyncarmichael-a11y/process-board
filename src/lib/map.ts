@@ -1,4 +1,5 @@
 import type { QuotePart } from './privacy';
+import type { QuestionsView } from './questions';
 
 /** Who does the steps in one row of the map: a team, or an outside company. */
 export type Row = { id: string; name: string; outside: boolean };
@@ -9,6 +10,8 @@ export type MapStep = {
   hasQuestion: boolean;
   evidence: Evidence[];
   confidence: Confidence;
+  /** What people have told the AI since this draft. */
+  answers: { text: string; by: string; at: string }[];
 };
 export type Evidence =
   | { state: 'shown'; sourceId: string; source: string; at?: string; quote: QuotePart[] }
@@ -20,7 +23,10 @@ export type Confidence = { level: 'normal' } | { level: 'low' | 'none'; why: str
 export type Arrow = { from: string; to: string; wait?: string; waitDays?: number };
 /** Steps are in the order the work happens. */
 export type DraftMap = { number: number; rows: Row[]; steps: MapStep[]; arrows: Arrow[] };
-export type DraftView = { canSee: false } | { canSee: true; draft: DraftMap | null };
+export type DraftView =
+  | { canSee: false }
+  | { canSee: true; draft: null }
+  | { canSee: true; draft: DraftMap; questions: QuestionsView };
 
 export const isSlow = ({ waitDays = 0 }: Arrow) => waitDays >= 1;
 

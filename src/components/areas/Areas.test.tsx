@@ -42,7 +42,7 @@ test('"Needs you" links each task to its page', () => {
   const links = within(screen.getByRole('list', { name: 'Needs you' })).getAllByRole('link');
   expect(links.map((a) => a.getAttribute('href'))).toEqual([
     '/p/payroll-changes/access',
-    '/p/recruitment/draft',
+    '/p/recruitment/draft#q-q1',
     '/p/recruitment/sources',
   ]);
   expect(links[1]).toHaveTextContent('2 questions from the AI, 1 push-back');
