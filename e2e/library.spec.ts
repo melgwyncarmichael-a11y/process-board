@@ -1,9 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type BrowserContext, type Page, expect, test } from '@playwright/test';
-import { type PersonId, fetchAs, withoutSwitcher } from './fetch-as';
-
-const as = (context: BrowserContext, id: string) =>
-  context.addCookies([{ name: 'demo_person', value: id, url: 'http://localhost:3100' }]);
+import { type Page, expect, test } from '@playwright/test';
+import { as, type PersonId, fetchAs, withoutSwitcher } from './fetch-as';
 
 const chips = (page: Page) => page.getByRole('navigation', { name: 'Filter processes' }).getByRole('link');
 const rows = (page: Page) => page.getByRole('table', { name: 'Process list' }).locator('tbody tr');
@@ -20,7 +17,7 @@ async function checkLayout(page: Page) {
   }
 }
 
-const PEOPLE = ['mei-lin', 'raj-kumar', 'siti-rahman', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair'];
+const PEOPLE = ['mei-lin', 'raj-kumar', 'siti-rahman', 'arjun-rao', 'daniel-ong', 'farah-aziz', 'ben-carter', 'priya-nair'] as const;
 
 for (const id of PEOPLE) {
   test(`${id}: chips match their rows, and every row opens the right page`, async ({ page, context }) => {

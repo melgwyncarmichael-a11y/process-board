@@ -1,6 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { type Locator, type Page, expect, test } from '@playwright/test';
-import { fetchAs } from './fetch-as';
+import { as, fetchAs, withoutSwitcher } from './fetch-as';
 
 const cards = (page: Page) => page.getByRole('list', { name: 'Process areas' });
 
@@ -58,7 +58,7 @@ for (const [id, areas, processes, tasks] of [
 
 test('process areas never hint at a process someone cannot see', async ({ context }) => {
   for (const kind of ['html', 'data'] as const) {
-    const priya = (await fetchAs(context, 'priya-nair', '/areas', kind)).body;
+    const priya = withoutSwitcher((await fetchAs(context, 'priya-nair', '/areas', kind)).body);
     expect(priya).toContain('Hire to retire');
     for (const secret of ['Recruitment', 'Payroll changes', 'Arjun Rao', 'Disciplinary', 'Not started']) {
       expect(priya, secret).not.toContain(secret);
@@ -71,7 +71,7 @@ test('process areas never hint at a process someone cannot see', async ({ contex
 });
 
 test('for Priya, an area with only hidden processes looks like an empty one', async ({ page, context }) => {
-  await context.addCookies([{ name: 'demo_person', value: 'priya-nair', url: 'http://localhost:3100' }]);
+  await as(context, 'priya-nair');
   await page.goto('/areas');
   const html = await cards(page)
     .getByRole('listitem')

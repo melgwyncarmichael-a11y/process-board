@@ -1,10 +1,6 @@
 import AxeBuilder from '@axe-core/playwright';
-import { type BrowserContext, type Page, expect, test } from '@playwright/test';
-import { fetchAs } from './fetch-as';
-
-const BASE = 'http://localhost:3100';
-const as = (context: BrowserContext, id: string) =>
-  context.addCookies([{ name: 'demo_person', value: id, url: BASE }]);
+import { type Page, expect, test } from '@playwright/test';
+import { as, fetchAs } from './fetch-as';
 
 async function checkLayout(page: Page) {
   for (const width of [400, 700, 1280]) {

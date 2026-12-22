@@ -1,9 +1,7 @@
-import { type BrowserContext, type Page, expect, test } from '@playwright/test';
+import { type Page, expect, test } from '@playwright/test';
 import { checkLayout } from './check-layout';
-import { fetchAs } from './fetch-as';
+import { as, fetchAs } from './fetch-as';
 
-const as = (context: BrowserContext, id: string) =>
-  context.addCookies([{ name: 'demo_person', value: id, url: 'http://localhost:3100' }]);
 const DRAFT = '/p/onboarding/draft';
 const map = (page: Page) => page.getByRole('region', { name: 'Map' });
 const box = (page: Page, name: string) => page.getByRole('region', { name });

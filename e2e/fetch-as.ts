@@ -6,8 +6,15 @@ const NAMES = {
   'mei-lin': 'Mei Lin',
   'priya-nair': 'Priya Nair',
   'daniel-ong': 'Daniel Ong',
+  'arjun-rao': 'Arjun Rao',
+  'farah-aziz': 'Farah Aziz',
+  'siti-rahman': 'Siti Rahman',
 };
 export type PersonId = keyof typeof NAMES;
+
+/** Only people in the role switcher: anyone else would quietly become Mei. */
+export const as = (context: BrowserContext, id: PersonId) =>
+  context.addCookies([{ name: 'demo_person', value: id, url: 'http://localhost:3100' }]);
 
 /**
  * What the server sends this person, as raw text: the page itself ('html'), or the data
@@ -17,7 +24,7 @@ export type PersonId = keyof typeof NAMES;
  * Next.js redirects data requests. So the reply is also checked to be for the right person.
  */
 export async function fetchAs(context: BrowserContext, id: PersonId, path: string, kind: 'html' | 'data') {
-  await context.addCookies([{ name: 'demo_person', value: id, url: 'http://localhost:3100' }]);
+  await as(context, id);
   const response = await context.request.get(path, { headers: kind === 'data' ? { RSC: '1' } : {} });
   const body = await response.text();
   expect(response.headers()['content-type']).toContain(kind === 'data' ? 'text/x-component' : 'text/html');
