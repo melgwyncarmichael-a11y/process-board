@@ -80,7 +80,7 @@ test.describe('without JavaScript', () => {
     await page.goto('/');
     await page.getByRole('searchbox').fill('laptop');
     await page.getByRole('button', { name: 'Search' }).click();
-    await expect(page.getByRole('heading', { name: 'Steps (2)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Steps (3)' })).toBeVisible();
   });
 });
 

@@ -4,6 +4,7 @@ import { type DraftMap, around, isSlow } from '@/lib/map';
 import { CARD, NAMES_WIDTH, layoutMap } from '@/lib/map-layout';
 import { type DraftLinks, placeId } from './links';
 import styles from './Map.module.css';
+import { ScrollBox } from './ScrollBox';
 
 type Props = { draft: DraftMap; chosen?: string; links: DraftLinks };
 
@@ -27,7 +28,7 @@ export function ProcessMap({ draft, chosen, links }: Props) {
   const layout = layoutMap(rows, steps, arrows);
   const shade = (i: number) => (i % 2 ? styles.white : styles.grey);
   return (
-    <section aria-label="Map" className={styles.scroll}>
+    <ScrollBox label="Map">
       <div className={styles.canvas} style={{ width: layout.width, height: layout.height }}>
         {layout.rows.map((row, i) => (
           <div
@@ -84,7 +85,7 @@ export function ProcessMap({ draft, chosen, links }: Props) {
         {/* Stays in view when the map scrolls sideways. */}
         <div className={styles.names} style={{ width: NAMES_WIDTH }} aria-hidden="true">
           {layout.rows.map((row, i) => (
-            <div key={row.id} className={`${styles.team} ${shade(i)}`} style={{ top: row.y, height: row.height }}>
+            <div key={row.id} className={`${styles.team} ${shade(i)} ${rows[i].outside ? styles.outside : ''}`} style={{ top: row.y, height: row.height }}>
               <b className={styles.teamName}>{rows[i].name}</b>
               {rows[i].outside && (
                 <span className={styles.outsideName}>
@@ -117,6 +118,6 @@ export function ProcessMap({ draft, chosen, links }: Props) {
           ))}
         </ol>
       </div>
-    </section>
+    </ScrollBox>
   );
 }

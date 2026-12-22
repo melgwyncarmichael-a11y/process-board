@@ -21,7 +21,7 @@ export function Neighbours({ label, list, links, short }: Props) {
             {wait && (
               <>
                 {' '}
-                <span className={isSlow(arrow) ? styles.slow : undefined}>
+                <span className={`${styles.together} ${isSlow(arrow) ? styles.slow : ''}`}>
                   {short ? `(${wait})` : `${wait[0].toUpperCase()}${wait.slice(1)}.`}
                 </span>
               </>

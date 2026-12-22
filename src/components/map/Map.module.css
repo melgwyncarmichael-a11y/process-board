@@ -71,6 +71,10 @@
   font-weight: 700;
 }
 
+.together {
+  display: inline-block;
+}
+
 .names {
   position: sticky;
   z-index: 1;
@@ -81,9 +85,8 @@
 .team {
   position: absolute;
   left: 0;
-  width: 116px;
-  padding: 12px 4px 4px 12px;
-  background-clip: content-box;
+  width: 100%;
+  padding: 12px 8px 4px 12px;
   font-size: 13px;
   line-height: 16px;
   overflow: hidden;
