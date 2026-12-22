@@ -94,6 +94,16 @@ export type VisibleRecord = { id: string; what: Private; by: string; reason: str
 
 export type CompanyRecord = { id: string; name: string; does: string };
 
+export type DraftRecord = {
+  number: number;
+  rows: Row[];
+  steps: StepRecord[];
+  arrows: Arrow[];
+  /** Where the official guide and what people say disagree. One quote each. */
+  differences?: { stepId: string; guide: StepRecord['evidence'][number]; people: StepRecord['evidence'][number] }[];
+  /** Set when the owner went back to an earlier draft. */
+  copyOf?: { number: number; by: string; at: string };
+};
 export type ProcessRecord = {
   id: string;
   name: string;
@@ -110,7 +120,9 @@ export type ProcessRecord = {
   /** Outside companies that do part of the work. They have no login. */
   companies?: CompanyRecord[];
   /** Rows keep their own names, so removing a company later leaves the draft as it was. */
-  draft?: { number: number; rows: Row[]; steps: StepRecord[]; arrows: Arrow[] };
+  draft?: DraftRecord;
+  /** Oldest first. None is ever deleted. */
+  earlierDrafts?: DraftRecord[];
   /** What the AI asked about this draft and earlier ones. */
   questions?: QuestionRecord[];
   accessRequests?: { personId: string; role: Role; due: Due }[];
@@ -172,7 +184,6 @@ const asking = (draft: number, date: string, list: Asking[]): QuestionRecord[] =
     ...rest,
   }));
 
-type Draft = NonNullable<ProcessRecord['draft']>;
 const draftOf = (
   number: number,
   rows: [id: string, name: string, outside?: 'outside'][],
@@ -184,7 +195,8 @@ const draftOf = (
     doubt?: string,
   ][],
   arrows: [from: string, to: string, wait?: string, waitDays?: number][],
-): Draft => ({
+  differences: [stepId: string, guide: Quoted, people: Quoted][] = [],
+): DraftRecord => ({
   number,
   rows: rows.map(([id, name, outside]) => ({ id, name, outside: Boolean(outside) })),
   steps: steps.map(([id, name, rowId, evidence, doubt]) => ({
@@ -195,6 +207,11 @@ const draftOf = (
     doubt,
   })),
   arrows: arrows.map(([from, to, wait, waitDays]) => ({ from, to, wait, waitDays })),
+  differences: differences.map(([stepId, guide, people]) => ({
+    stepId,
+    guide: quotes([guide])[0],
+    people: quotes([people])[0],
+  })),
 });
 
 const given = (...ids: string[]): SourceRecord['consent'] => ({
@@ -271,6 +288,72 @@ export const PROCESSES: ProcessRecord[] = [
       ['IT ticket export', 'tickets', '140 rows, last 90 days', waiting('raj-kumar'), { inTasks: 'the IT ticket export' }],
     ]),
     companies: [{ id: 'techsupply', name: 'TechSupply', does: 'Delivers laptops' }],
+    earlierDrafts: [
+      draftOf(
+        2,
+        [
+          ['hiring-manager', 'Hiring manager'],
+          ['hr-operations', 'HR operations'],
+          ['it', 'IT'],
+          ['payroll', 'Payroll'],
+        ],
+        [
+          [
+            'offer-signed', 'Email HR: offer signed', 'hiring-manager',
+            [
+              ['s2', 'Arjun emailed me the signed offer this morning.', '1 Dec'],
+              ['s4', 'Once they sign, I email HR the same day.', 'at 0:21'],
+            ],
+          ],
+          [
+            'ask-it-laptop', 'Ask IT for laptop on WhatsApp', 'hr-operations',
+            [
+              ['s1', 'Hi Raj, new joiner {NAME} starts Monday, sales team. Laptop pls', '2 Dec, 09:14'],
+            ],
+          ],
+          [
+            'chase-role', 'Chase role and approval', 'it',
+            [
+              ['s1', 'Which role? Need role to set access', '2 Dec, 11:40'],
+              ['s1', "can't create accounts without manager approval", '3 Dec, 16:06'],
+            ],
+          ],
+          [
+            'set-up-laptop', 'Set up laptop and accounts', 'it',
+            [
+              ['s1', 'Laptop is here. Accounts done, {NAME} can log in on Monday', '5 Dec, 18:30'],
+            ],
+          ],
+          [
+            'email-salary', 'Email salary file to payroll', 'hr-operations',
+            [
+              ['s2', "Salary details in the attached spreadsheet, for this week's file.", '2 Dec'],
+            ],
+          ],
+          [
+            'add-to-payroll', 'Add to payroll', 'payroll',
+            [
+              ['s2', 'Monthly salary {SALARY}, paid to {BANK}.', '2 Dec'],
+            ],
+          ],
+          [
+            'plan-first-week', 'Plan first week', 'hiring-manager',
+            [
+              ['s4', 'I plan their first week myself, usually a few days before.', 'at 1:48'],
+            ],
+            'It rests on one voice note. Ask another manager to check it.',
+          ],
+        ],
+        [
+          ['offer-signed', 'ask-it-laptop'],
+          ['offer-signed', 'plan-first-week'],
+          ['ask-it-laptop', 'chase-role', '2 days', 2],
+          ['chase-role', 'set-up-laptop'],
+          ['ask-it-laptop', 'email-salary'],
+          ['email-salary', 'add-to-payroll', 'weekly file'],
+        ],
+      ),
+    ],
     draft: draftOf(
       3,
       [
@@ -341,6 +424,18 @@ export const PROCESSES: ProcessRecord[] = [
         ['deliver-laptop', 'set-up-laptop', '3 days', 3],
         ['ask-it-laptop', 'email-salary'],
         ['email-salary', 'add-to-payroll', 'weekly file'],
+      ],
+      [
+        [
+          'ask-it-laptop',
+          ['s3', 'The hiring manager sends the new starter form to IT five working days before the first day.', 'section 3.2'],
+          ['s1', 'Hi Raj, new joiner {NAME} starts Monday, sales team. Laptop pls', '2 Dec, 09:14'],
+        ],
+        [
+          'email-salary',
+          ['s3', 'Payroll reads new joiners from the HRIS.', 'section 5'],
+          ['s2', "Salary details in the attached spreadsheet, for this week's file.", '2 Dec'],
+        ],
       ],
     ),
     questions: asking(2, '2026-12-16', [
@@ -464,6 +559,79 @@ export const PROCESSES: ProcessRecord[] = [
       ],
       ['HR–IT chat', 'chat', '54 messages, Dec', waiting('mei-lin'), { inTasks: 'your HR–IT chat' }],
     ]),
+    earlierDrafts: [
+      draftOf(
+        1,
+        [
+          ['hiring-manager', 'Hiring manager'],
+          ['hr-operations', 'HR operations'],
+          ['talent', 'Talent'],
+        ],
+        [
+          [
+            'ask-for-role', 'Ask to fill a role', 'hiring-manager',
+            [
+              ['s1', 'The manager asks HR to open the role.', 'section 1'],
+              ['s8', 'Sales executive, open since October, two on the shortlist.', 'row 12'],
+            ],
+          ],
+          [
+            'agree-budget', 'Agree the role and budget', 'hr-operations',
+            [
+              ['s1', 'Agree the role and the budget before the advert goes out.', 'section 2'],
+            ],
+          ],
+          [
+            'post-advert', 'Post the advert', 'talent',
+            [
+              ['s2', 'What you will do, who you will work with, and how to apply.', 'page 1'],
+              ['s9', 'Questions? Write to {EMAIL}.'],
+            ],
+          ],
+          [
+            'shortlist', 'Shortlist people', 'talent',
+            [
+              ['s4', '{NAME} looks strong, but asked about start date twice.', '12 Nov, 15:20'],
+            ],
+          ],
+          [
+            'book-interviews', 'Book interviews', 'hr-operations',
+            [
+              ['s5', 'Could you do Tuesday at ten?', '18 Nov'],
+              ['s7', 'I ask the panel for times first, then I write to {NAME}.', 'at 0:50'],
+            ],
+          ],
+          [
+            'interview', 'Interview and score', 'hiring-manager',
+            [
+              ['s3', 'Score each answer from 1 to 5, and write one example.', 'page 1'],
+            ],
+          ],
+          [
+            'make-offer', 'Make the offer', 'hr-operations',
+            [
+              ['s1', 'HR sends the offer once the manager has chosen.', 'section 5'],
+            ],
+            'It rests on one line in a guide. Ask HR operations to check it.',
+          ],
+          [
+            'say-no', 'Send the rejection email', 'talent',
+            [
+              ['s6', 'Thank you for your time. We have chosen someone else for this role.'],
+            ],
+          ],
+        ],
+        [
+          ['ask-for-role', 'agree-budget'],
+          ['agree-budget', 'post-advert', '2 days', 2],
+          ['post-advert', 'shortlist'],
+          ['shortlist', 'book-interviews'],
+          ['book-interviews', 'interview', '3 days', 3],
+          ['interview', 'make-offer'],
+          ['interview', 'say-no'],
+        ],
+      ),
+    ],
     draft: draftOf(
       2,
       [
@@ -541,6 +709,13 @@ export const PROCESSES: ProcessRecord[] = [
         ['book-interviews', 'interview', '3 days', 3],
         ['interview', 'make-offer'],
         ['interview', 'say-no'],
+      ],
+      [
+        [
+          'agree-budget',
+          ['s1', 'Agree the role and the budget before the advert goes out.', 'section 2'],
+          ['s8', 'Finance analyst, advert live, budget to be agreed.', 'row 21'],
+        ],
       ],
     ),
     questions: asking(2, '2026-12-19', [

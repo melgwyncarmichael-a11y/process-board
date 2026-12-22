@@ -1,3 +1,4 @@
+import type { PlainDraft } from './changes';
 import type { QuotePart } from './privacy';
 import type { QuestionsView } from './questions';
 
@@ -26,7 +27,36 @@ export type DraftMap = { number: number; rows: Row[]; steps: MapStep[]; arrows: 
 export type DraftView =
   | { canSee: false }
   | { canSee: true; draft: null }
-  | { canSee: true; draft: DraftMap; questions: QuestionsView };
+  | {
+      canSee: true;
+      draft: DraftMap;
+      questions: QuestionsView;
+      previous: PlainDraft | null;
+      /** Set when the owner went back: this draft is a copy of that one. */
+      copyOf: { number: number; by: string; at: string } | null;
+      differences: Differences;
+      /** null unless this person can go back to the previous draft. */
+      goBack: GoBack | null;
+    };
+
+export type Difference = { step: { id: string; name: string }; guide: Evidence; people: Evidence };
+/** Where the official guide and what people say disagree. hidden: a source behind it can't be used now. */
+export type Differences = { shown: Difference[]; hidden: number };
+
+export type GoBack =
+  | { state: 'being_verified'; to: number; version: number }
+  | {
+      state: 'yes';
+      to: number;
+      makes: number;
+      /** Open questions now, and how many of them come along. */
+      open: number;
+      coming: number;
+      /** Set aside earlier, and open again after. */
+      returning: number;
+      /** Steps the older draft doesn't have, and how many open questions each one has. */
+      aside: { name: string; count: number }[];
+    };
 
 export const isSlow = ({ waitDays = 0 }: Arrow) => waitDays >= 1;
 

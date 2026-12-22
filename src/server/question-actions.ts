@@ -17,6 +17,8 @@ import { getViewer } from './viewer';
 
 /** Longer than an answer may be, so nobody loses words they still have to shorten. */
 const MAX_UNSENT = 10_000;
+const SET_ASIDE =
+  "The draft has changed and no longer has this step, so the question is set aside. Copy your words if you'll need them.";
 const PASSED_ON = 'This question has been passed to someone else.';
 
 /** The question a form is about, on the latest draft, if this person may answer it. */
@@ -38,7 +40,13 @@ async function questionIn(form: FormData) {
     const seen = record && questionsFor(record, viewer)?.open.find((q) => q.id === questionId);
     return Boolean(seen && seen.kind !== 'company' && !seen.canAnswer);
   };
-  return { viewer, find, found: find(now), passedOn, back };
+  /** Theirs to answer, until the owner went back to a draft without its step. */
+  const setAside = () => {
+    const record = now.records.find((r) => r.id === processId);
+    const q = record?.questions?.find((x) => x.id === questionId);
+    return Boolean(record && q && !q.answer && !isLatest(record, q) && canAnswer(record, q, viewer));
+  };
+  return { viewer, find, found: find(now), passedOn, setAside, back };
 }
 
 /** Line breaks stay. Other control characters, and marks that make text read backwards, go. */
@@ -72,10 +80,11 @@ export async function saveUnsent(form: FormData): Promise<Saved> {
 }
 
 export async function sendAnswer(_previous: AnswerState, form: FormData): Promise<AnswerState> {
-  const { viewer, find, found, passedOn, back } = await questionIn(form);
+  const { viewer, find, found, passedOn, setAside, back } = await questionIn(form);
   const typed = text(form, 'text');
   const problem = (words: string): AnswerState => ({ values: { text: typed }, errors: { text: words } });
   if (passedOn()) return problem(PASSED_ON);
+  if (setAside()) return problem(SET_ASIDE);
   if (!found || found.q.kind === 'company') redirect(back);
   // The button people without JavaScript use.
   if (text(form, 'then') === 'save') {

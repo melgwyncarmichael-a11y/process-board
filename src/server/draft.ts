@@ -1,11 +1,13 @@
 import 'server-only';
-import type { Confidence, DraftView, Evidence } from '@/lib/map';
+import type { PlainDraft } from '@/lib/changes';
+import type { Confidence, Differences, DraftView, Evidence } from '@/lib/map';
 import { shortDate } from '@/lib/when';
 import { roleFor } from './access';
 import { evidenceFor } from './evidence';
+import { goBackFor, previousOf } from './previous-draft';
 import { isLatest, openQuestions } from './question-status';
 import { nameOf, questionsFor } from './questions';
-import type { Person, ProcessRecord, StepRecord } from './sample-data';
+import type { DraftRecord, Person, ProcessRecord, StepRecord } from './sample-data';
 
 const NO_EVIDENCE =
   'Nothing it came from can be used now. Add a source, or ask someone who knows this step to check it.';
@@ -20,6 +22,26 @@ function confidenceIn({ doubt }: StepRecord, evidence: Evidence[]): Confidence {
   return why.length > 0 ? { level: 'low', why: why.join(' ') } : { level: 'normal' };
 }
 
+/** Without the quotes and doubts behind it. */
+const picture = ({ number, rows, steps, arrows }: DraftRecord): PlainDraft => ({
+  number,
+  rows,
+  steps: steps.map(({ id, name, rowId }) => ({ id, name, rowId })),
+  arrows,
+});
+
+/** Both sides or neither: one alone would say what the other one is about. */
+function differencesIn({ steps, differences = [] }: DraftRecord, { sources }: ProcessRecord): Differences {
+  const shown = differences.flatMap(({ stepId, ...sides }) => {
+    const step = steps.find((s) => s.id === stepId)!;
+    const [guide] = evidenceFor({ evidence: [sides.guide] }, sources);
+    const [people] = evidenceFor({ evidence: [sides.people] }, sources);
+    if (guide.state !== 'shown' || people.state !== 'shown') return [];
+    return [{ step: { id: stepId, name: step.name }, guide, people }];
+  });
+  return { shown, hidden: differences.length - shown.length };
+}
+
 /** null without access to the process. Viewers see approved versions only, never a draft. */
 export function draftFor(record: ProcessRecord, person: Person): DraftView | null {
   const role = roleFor(record, person);
@@ -28,7 +50,8 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
   if (role === 'viewer') return { canSee: false };
   const { draft, questions = [], sources } = record;
   if (!draft) return { canSee: true, draft: null };
-  const { number, rows, steps, arrows } = draft;
+  const { number, rows, steps, arrows, copyOf } = draft;
+  const previous = previousOf(record);
   const asked = new Set(openQuestions(record).map((q) => q.stepId));
   return {
     canSee: true,
@@ -48,5 +71,9 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
       }),
     },
     questions: questionsFor(record, person)!,
+    previous: previous ? picture(previous) : null,
+    copyOf: copyOf ? { number: copyOf.number, by: nameOf(copyOf.by), at: shortDate(new Date(copyOf.at)) } : null,
+    differences: differencesIn(draft, record),
+    goBack: goBackFor(record, person),
   };
 }
