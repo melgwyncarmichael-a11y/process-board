@@ -1,4 +1,5 @@
 import {
+  Building2,
   CircleCheck,
   Clipboard,
   FileText,
@@ -11,6 +12,7 @@ import {
   Lock,
   type LucideIcon,
   Mail,
+  Map as MapIcon,
   MessageSquare,
   MessagesSquare,
   Mic,
@@ -49,6 +51,9 @@ export const ICONS = {
   screenshot: Image,
   audio: Mic,
   tickets: Ticket,
+  map: MapIcon,
+  stepsList: List,
+  outside: Building2,
 } satisfies Record<string, LucideIcon>;
 
 /** Sizes in pixels. */
