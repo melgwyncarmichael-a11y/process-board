@@ -99,7 +99,7 @@ test.describe('without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
   test('the words, the link and the warning all work', async ({ page }) => {
     await page.goto(DRAFT);
-    await page.getByRole('link', { name: /^Plan first week/ }).click();
+    await page.getByRole('link', { name: /^Plan first week ?,/ }).click();
     await box(page, 'Plan first week').getByRole('link', { name: 'Sales manager voice note' }).click();
     await page.getByRole('link', { name: 'Remove Sales manager voice note' }).click();
     await page.getByRole('button', { name: 'Remove it' }).click();
