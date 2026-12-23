@@ -6,7 +6,8 @@ import { Sidebar } from '@/components/shell/Sidebar';
 import styles from '@/components/shell/Shell.module.css';
 import { api } from '@/server/api';
 import { COMPANY } from '@/server/sample-data';
-import { demoRolesEnabled, getViewer } from '@/server/viewer';
+import { demoRolesEnabled } from '@/server/demo-roles';
+import { getViewer } from '@/server/viewer';
 import './globals.css';
 
 const archivo = Archivo({ subsets: ['latin'], axes: ['wdth'], variable: '--font-archivo' });

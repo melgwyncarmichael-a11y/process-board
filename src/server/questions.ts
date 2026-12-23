@@ -2,6 +2,7 @@ import 'server-only';
 import type { OpenQuestion, QuestionsView } from '@/lib/questions';
 import { savedLabel, shortDate } from '@/lib/when';
 import { capabilitiesFor, roleFor } from './access';
+import { isWorking } from './drafting';
 import { evidenceFor } from './evidence';
 import { isLatest, isPaused, openQuestions } from './question-status';
 import { PEOPLE, type Person, type ProcessRecord, type QuestionRecord } from './sample-data';
@@ -27,8 +28,12 @@ export function canAsk(record: ProcessRecord, q: QuestionRecord, person: Person)
   );
 }
 
+/** Not once a draft has used it, or is using it now. */
 export const canChange = (record: ProcessRecord, q: QuestionRecord, person: Person): boolean =>
-  isLatest(record, q) && q.answer?.by === person.id && mayAnswer(record, person);
+  isLatest(record, q) &&
+  q.answer?.by === person.id &&
+  mayAnswer(record, person) &&
+  !(isWorking(record) && record.drafting!.answers.includes(q.id));
 
 /** null for viewers, who don't see drafts, and when there is no draft. */
 export function questionsFor(record: ProcessRecord, person: Person, now = new Date()): QuestionsView | null {

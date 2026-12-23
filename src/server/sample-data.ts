@@ -82,7 +82,12 @@ export type QuestionRecord = {
   forId: string;
   due: Due;
   /** For kind 'company': what to add if the answer is yes. */
-  company?: { name: string; does: string };
+  company?: {
+    name: string;
+    does: string;
+    /** What it does in the process, for the next draft if the answer is yes. before and after are steps. */
+    step?: { id: string; name: string; before: string; after: string; doubt: string };
+  };
   /** What each person has typed but not sent. */
   unsent?: Record<string, { text: string; at: string }>;
   /** companyId: the outside company this answer added. */
@@ -103,6 +108,20 @@ export type DraftRecord = {
   differences?: { stepId: string; guide: StepRecord['evidence'][number]; people: StepRecord['evidence'][number] }[];
   /** Set when the owner went back to an earlier draft. */
   copyOf?: { number: number; by: string; at: string };
+  /** The ids of the sources it was made from. */
+  readBy: string[];
+};
+/** A draft being made, or one that failed. */
+export type DraftingRecord = {
+  id: string;
+  makes: number;
+  /** Real time in milliseconds, unlike the dates in the sample. */
+  startedAt: number;
+  /** Source ids, in the order they are read. */
+  reads: string[];
+  /** The ids of the answered questions that go into it. */
+  answers: string[];
+  willFail: boolean;
 };
 export type ProcessRecord = {
   id: string;
@@ -125,6 +144,9 @@ export type ProcessRecord = {
   earlierDrafts?: DraftRecord[];
   /** What the AI asked about this draft and earlier ones. */
   questions?: QuestionRecord[];
+  drafting?: DraftingRecord;
+  /** What the simulated AI makes from the sources, for a process without a draft. */
+  firstDraft?: Pick<DraftRecord, 'rows' | 'steps' | 'arrows'> & { questions: QuestionRecord[] };
   accessRequests?: { personId: string; role: Role; due: Due }[];
   version?: {
     number: number;
@@ -212,6 +234,8 @@ const draftOf = (
     guide: quotes([guide])[0],
     people: quotes([people])[0],
   })),
+  // Filled in below, from the sources.
+  readBy: [],
 });
 
 const given = (...ids: string[]): SourceRecord['consent'] => ({
@@ -235,7 +259,7 @@ const checked = (found: Found, ...lines: string[]): Partial<SourceRecord> => ({
 });
 const used = (found: Found, ...lines: string[]) => ({ used: true, ...checked(found, ...lines) });
 
-export const PROCESSES: ProcessRecord[] = [
+const SAMPLE: ProcessRecord[] = [
   {
     id: 'onboarding',
     groupId: 'new-starters-sample',
@@ -741,7 +765,19 @@ export const PROCESSES: ProcessRecord[] = [
         'interview', 'company', 'arjun-rao',
         'Your emails mention TalentCheck sending test scores before the interview. Is it an outside company?',
         [['s5', 'TalentCheck sends the test score the day before.', '19 Nov']],
-        { company: { name: 'TalentCheck', does: 'Tests people before the interview' } },
+        {
+          company: {
+            name: 'TalentCheck',
+            does: 'Tests people before the interview',
+            step: {
+              id: 'send-score',
+              name: 'Send the test score',
+              after: 'book-interviews',
+              before: 'interview',
+              doubt: "It rests on one email, which doesn't say when the test is booked. Ask Farah Aziz to check it.",
+            },
+          },
+        },
       ],
     ]),
   },
@@ -761,6 +797,32 @@ export const PROCESSES: ProcessRecord[] = [
       ['Month-end voice note', 'audio', '4 min 5 s', given('mei-lin'), { progress: 60 }],
       ['Emails from the payroll provider', 'email', '2 threads, 9 emails', { type: 'outside' }],
     ]),
+    firstDraft: {
+      ...draftOf(
+        1,
+        [['payroll', 'Payroll']],
+        [
+          [
+            'close-changes', 'Close the changes', 'payroll',
+            [['s1', 'Changes close on the 20th.', 'page 1']],
+            'It rests on one calendar. Ask Payroll to check it.',
+          ],
+          [
+            'pay-people', 'Pay people', 'payroll',
+            [['s1', 'Pay day is the 28th.', 'page 1']],
+            'It rests on one calendar. Ask Payroll to check it.',
+          ],
+        ],
+        [['close-changes', 'pay-people', '8 days', 8]],
+      ),
+      questions: asking(1, '2026-12-25', [
+        [
+          'close-changes', 'gap', 'mei-lin',
+          'How do changes reach Payroll before the 20th: by email, on a form or some other way?',
+          [['s1', 'Changes close on the 20th.', 'page 1']],
+        ],
+      ]),
+    },
   },
   {
     id: 'expense-claims',
@@ -1029,6 +1091,16 @@ export const PROCESSES: ProcessRecord[] = [
     },
   },
 ];
+
+/** Every sample draft read the sources that are marked as used. */
+export const PROCESSES: ProcessRecord[] = SAMPLE.map((p) => {
+  const readBy = p.sources.filter((s) => s.used).map((s) => s.id);
+  return {
+    ...p,
+    ...(p.draft && { draft: { ...p.draft, readBy } }),
+    ...(p.earlierDrafts && { earlierDrafts: p.earlierDrafts.map((d) => ({ ...d, readBy })) }),
+  };
+});
 
 /** Newest first. */
 export const ACTIVITY: ActivityRecord[] = [

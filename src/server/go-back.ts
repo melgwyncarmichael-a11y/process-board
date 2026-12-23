@@ -33,6 +33,8 @@ export async function goBack(form: FormData): Promise<void> {
       number,
       copyOf: { number: to.number, by: viewer.id, at: SAMPLE_NOW_TEXT },
     };
+    // One that failed was made from the draft being left.
+    delete record.drafting;
     logChange(data, record, viewer, `went back to draft ${to.number} of ${record.name}`);
   });
   revalidatePath('/', 'layout');

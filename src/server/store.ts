@@ -1,5 +1,6 @@
 import 'server-only';
 import { cookies } from 'next/headers';
+import { settle } from './drafting';
 import { ACTIVITY, type ActivityRecord, GROUPS, type GroupRecord, PROCESSES, type ProcessRecord } from './sample-data';
 
 /**
@@ -25,10 +26,12 @@ const stores = (shared.processBoardStores ??= new Map());
 const sample = (): Data => ({ records: PROCESSES, groups: GROUPS, activity: ACTIVITY, attempts: new Map() });
 
 async function currentStore(): Promise<Data | undefined> {
-  return stores.get((await cookies()).get(STORE_COOKIE)?.value ?? '');
+  const store = stores.get((await cookies()).get(STORE_COOKIE)?.value ?? '');
+  if (store) settle(store);
+  return store;
 }
 
-/** Read only. Use `changeData` to change anything. */
+/** Any draft that has finished is in place. Read only. Use `changeData` to change anything. */
 export async function getData(): Promise<Data> {
   return (await currentStore()) ?? sample();
 }

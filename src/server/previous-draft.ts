@@ -1,6 +1,7 @@
 import 'server-only';
 import type { GoBack } from '@/lib/map';
 import { roleFor } from './access';
+import { isWorking } from './drafting';
 import { isPaused, openQuestions } from './question-status';
 import type { DraftRecord, Person, ProcessRecord, QuestionRecord } from './sample-data';
 
@@ -21,6 +22,7 @@ export function goBackFor(record: ProcessRecord, person: Person): GoBack | null 
   if (!draft || !to || roleFor(record, person) !== 'owner') return null;
   // People are checking that work now.
   if (version?.status === 'in_review') return { state: 'being_verified', to: to.number, version: version.number };
+  if (isWorking(record)) return { state: 'being_made', to: to.number, makes: draft.number + 1 };
 
   const open = openQuestions(record);
   const coming = open.filter((q) => comesAlong(draft.number, to, q));

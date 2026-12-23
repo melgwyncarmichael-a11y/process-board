@@ -3,6 +3,7 @@ import type { PlainDraft } from '@/lib/changes';
 import type { Confidence, Differences, DraftView, Evidence } from '@/lib/map';
 import { shortDate } from '@/lib/when';
 import { roleFor } from './access';
+import { draftingFor } from './drafting';
 import { evidenceFor } from './evidence';
 import { goBackFor, previousOf } from './previous-draft';
 import { isLatest, openQuestions } from './question-status';
@@ -49,12 +50,14 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
   // Everyone with a role above viewer may see evidence, so there is nothing more to check here.
   if (role === 'viewer') return { canSee: false };
   const { draft, questions = [], sources } = record;
-  if (!draft) return { canSee: true, draft: null };
+  const drafting = draftingFor(record, person);
+  if (!draft) return { canSee: true, draft: null, drafting };
   const { number, rows, steps, arrows, copyOf } = draft;
   const previous = previousOf(record);
   const asked = new Set(openQuestions(record).map((q) => q.stepId));
   return {
     canSee: true,
+    drafting,
     draft: {
       number,
       rows,

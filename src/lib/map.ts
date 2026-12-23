@@ -1,4 +1,5 @@
 import type { PlainDraft } from './changes';
+import type { DraftingView } from './drafting';
 import type { QuotePart } from './privacy';
 import type { QuestionsView } from './questions';
 
@@ -26,10 +27,11 @@ export type Arrow = { from: string; to: string; wait?: string; waitDays?: number
 export type DraftMap = { number: number; rows: Row[]; steps: MapStep[]; arrows: Arrow[] };
 export type DraftView =
   | { canSee: false }
-  | { canSee: true; draft: null }
+  | { canSee: true; draft: null; drafting: DraftingView | null }
   | {
       canSee: true;
       draft: DraftMap;
+      drafting: DraftingView | null;
       questions: QuestionsView;
       previous: PlainDraft | null;
       /** Set when the owner went back: this draft is a copy of that one. */
@@ -45,6 +47,7 @@ export type Differences = { shown: Difference[]; hidden: number };
 
 export type GoBack =
   | { state: 'being_verified'; to: number; version: number }
+  | { state: 'being_made'; to: number; makes: number }
   | {
       state: 'yes';
       to: number;

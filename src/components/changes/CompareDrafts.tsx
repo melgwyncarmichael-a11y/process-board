@@ -84,14 +84,15 @@ export function CompareDrafts({ processId, name, draft, previous, goBack, list, 
             Go back to draft {previous.number}
           </Link>
         )}
-        {goBack?.state === 'being_verified' && <NotNow plan={goBack} />}
+        {goBack && goBack.state !== 'yes' && <NotNow plan={goBack} />}
       </div>
     </>
   );
 }
 
-export const NotNow = ({ plan }: { plan: Extract<GoBack, { state: 'being_verified' }> }) => (
+export const NotNow = ({ plan }: { plan: Exclude<GoBack, { state: 'yes' }> }) => (
   <p>
-    You can&apos;t go back to draft {plan.to} while version {plan.version} is being verified.
+    You can&apos;t go back to draft {plan.to} while{' '}
+    {plan.state === 'being_made' ? `the AI is making draft ${plan.makes}` : `version ${plan.version} is being verified`}.
   </p>
 );

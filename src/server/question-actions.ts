@@ -150,7 +150,8 @@ export async function answerCompany(form: FormData): Promise<void> {
     const listed = companies.some((c) => c.name.toLowerCase() === q.company!.name.toLowerCase());
     if (answer === 'yes' && !listed) {
       q.answer.companyId = crypto.randomUUID();
-      record.companies = [...companies, { id: q.answer.companyId, ...q.company! }];
+      const { name, does } = q.company!;
+      record.companies = [...companies, { id: q.answer.companyId, name, does }];
     }
     logChange(data, record, viewer, `answered a question in ${record.name}`);
   });

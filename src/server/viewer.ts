@@ -1,6 +1,7 @@
 import 'server-only';
 import { cookies } from 'next/headers';
 import { roleFor } from './access';
+import { demoRolesEnabled } from './demo-roles';
 import { PEOPLE, PROCESSES, type Person } from './sample-data';
 
 export const PERSON_COOKIE = 'demo_person';
@@ -15,11 +16,6 @@ const SWITCHABLE = [
   'ben-carter',
   'priya-nair',
 ];
-
-/** The role switcher is for development. A production build needs DEMO_ROLES=1 to turn it on. */
-export function demoRolesEnabled(): boolean {
-  return process.env.NODE_ENV !== 'production' || process.env.DEMO_ROLES === '1';
-}
 
 /** The people in the switcher, labelled by their role on Onboarding. */
 export function demoPeople(): { person: Person; role: string }[] {

@@ -2,7 +2,8 @@
 
 import { revalidatePath } from 'next/cache';
 import { cookies } from 'next/headers';
-import { PERSON_COOKIE, demoPeople, demoRolesEnabled } from './viewer';
+import { demoRolesEnabled } from './demo-roles';
+import { PERSON_COOKIE, demoPeople } from './viewer';
 
 export async function switchPerson(form: FormData): Promise<void> {
   const id = form.get('person');

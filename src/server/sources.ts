@@ -123,7 +123,7 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
       canChangeAnswer: Boolean(mine && answerNow(mine, visible) !== 'waiting'),
       canRecordPermission: can.canAddSources && permission,
       canManage: canRemoveSource(record, source, person),
-      usedBy: used ? record.draft?.number : undefined,
+      usedBy: used && record.draft?.readBy.includes(id) ? record.draft.number : undefined,
       usedInSteps: (record.draft?.steps ?? []).filter((s) => s.evidence.some((e) => e.sourceId === id)).length,
       personal: personalIn(source),
       preview: canQuote(source) ? excerpt?.map((line) => quoteFrom(source, line)) : undefined,
