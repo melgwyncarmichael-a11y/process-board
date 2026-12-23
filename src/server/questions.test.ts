@@ -99,7 +99,9 @@ test('a question is paused while a source behind it cannot be used, everywhere a
   // One source of two is enough: the wording may repeat either.
   expect(view(refusing(recruitment, 's8'), 'mei-lin').open.map((q) => q.id)).not.toContain('q1');
   const removed = { ...recruitment, sources: recruitment.sources.filter((s) => s.id !== 's4') };
-  expect(view(removed, 'mei-lin').paused).toBe(1);
+  // Removed for good, so it isn't waiting for anything.
+  expect(view(removed, 'mei-lin').paused).toBe(0);
+  expect(view(removed, 'mei-lin').open.map((q) => q.id)).not.toContain('q3');
 });
 
 test('an answer closes the question everywhere, and is kept for the next draft', () => {

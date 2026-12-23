@@ -255,6 +255,18 @@ test('no box for a source that needs no such note', () => {
   expect(screen.queryByRole('textbox', { name: 'How did they agree?' })).not.toBeInTheDocument();
 });
 
+test.each([
+  [1, "1 open question rests on it. It'll go too, with anything people have typed."],
+  [2, "2 open questions rest on it. They'll go too, with anything people have typed."],
+])('removing says when %i open questions go too', (openQuestions, message) => {
+  const [source] = seenBy('mei-lin').rows!;
+  const { unmount } = render(<RemoveSource processId="onboarding" source={{ ...source, openQuestions }} />);
+  expect(screen.getByText(message)).toBeInTheDocument();
+  unmount();
+  render(<RemoveSource processId="onboarding" source={{ ...source, openQuestions: 0 }} />);
+  expect(screen.queryByText(/open question/)).not.toBeInTheDocument();
+});
+
 test('removing asks first, and says when a draft used it', () => {
   const [used, , , , unused] = seenBy('mei-lin').rows!;
   const { unmount } = render(<RemoveSource processId="onboarding" source={used} />);

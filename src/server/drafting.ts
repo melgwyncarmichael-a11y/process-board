@@ -1,11 +1,12 @@
 import 'server-only';
+import { COMPANY_ANSWERS } from '@/lib/questions';
 import type { DraftingView, LeftOut } from '@/lib/drafting';
 import { roleFor } from './access';
 import { demoRolesEnabled } from './demo-roles';
 import { logChange } from './log-change';
 import { makeDraft, percentOf, stageOf } from './make-draft';
-import { isLatest, openQuestions } from './question-status';
-import type { Person, ProcessRecord, SourceRecord } from './sample-data';
+import { isLatest, isPaused, isUsedBy, openQuestions } from './question-status';
+import type { Person, ProcessRecord, QuestionRecord, SourceRecord } from './sample-data';
 import { canQuote, statusOf } from './source-status';
 import type { Data } from './store';
 
@@ -17,15 +18,25 @@ export function isWorking({ drafting }: ProcessRecord, now = Date.now()): boolea
   return Boolean(drafting && ['reading', 'drawing'].includes(stageOf(drafting, now).state));
 }
 
-/** Answers that no draft has used yet. */
-const newAnswers = (record: ProcessRecord) => (record.questions ?? []).filter((q) => q.answer && isLatest(record, q));
+/**
+ * An answer is the person's own words, so it can be used whatever happens to the source behind the question.
+ * But yes to a company adds a step in the source's words, so that has to wait until they may be used.
+ */
+const canUse = (record: ProcessRecord, q: QuestionRecord) =>
+  q.kind !== 'company' || q.answer?.text !== COMPANY_ANSWERS.yes || !isPaused(record, q);
+
+/** Answers that this draft wasn't made with, and the next one can be. */
+const newAnswers = (record: ProcessRecord) =>
+  (record.questions ?? []).filter(
+    (q) => q.answer && isLatest(record, q) && !isUsedBy(record.draft!, q) && canUse(record, q),
+  );
 
 /** What starting a draft now would do, or why it can't. null when there is nothing to make one from. */
 export function startFor(record: ProcessRecord) {
   const { draft, firstDraft, sources, version } = record;
   // People are checking that work now.
   if (version?.status === 'in_review') return null;
-  const answers = newAnswers(record);
+  const answers = draft ? newAnswers(record) : [];
   if (draft && answers.length === 0) return null;
   if (!draft && !firstDraft) return { state: 'no_sample' } as const;
   const reads = sources.filter(canRead);
@@ -87,10 +98,11 @@ export function settle(data: Data, now = Date.now()): void {
       job.willFail = true;
       continue;
     }
-    const { draft, questions } = makeDraft(record, job, read.map((s) => s.id));
+    const answers = (record.questions ?? []).filter((q) => job.answers.includes(q.id) && canUse(record, q));
+    const { draft, questions } = makeDraft(record, job, read.map((s) => s.id), answers);
     for (const source of read) source.used = true;
     // Answers it used stay with the draft they were about. The rest move on, also answers that came too late.
-    for (const q of record.questions ?? []) if (isLatest(record, q) && !job.answers.includes(q.id)) q.draft = draft.number;
+    for (const q of record.questions ?? []) if (isLatest(record, q) && !answers.includes(q)) q.draft = draft.number;
     record.questions = [...(record.questions ?? []), ...questions];
     if (record.draft) record.earlierDrafts = [...(record.earlierDrafts ?? []), record.draft];
     record.draft = draft;

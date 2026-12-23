@@ -3,11 +3,13 @@ import { roleFor } from './access';
 import { draftFor } from './draft';
 import { keepDraft, retryDraft, startDraft } from './draft-actions';
 import { draftingFor, settle } from './drafting';
+import { addCompany } from './company-actions';
 import { goBack } from './go-back';
 import { homeFor } from './home';
-import { answerCompany, changeAnswer, saveUnsent, sendAnswer } from './question-actions';
+import { answerCompany, changeAnswer, passOn, saveUnsent, sendAnswer } from './question-actions';
 import { questionsFor } from './questions';
 import { PEOPLE, PROCESSES } from './sample-data';
+import { answerConsent, removeSource } from './source-actions';
 import { sourcesFor } from './sources';
 import { changeData, getData } from './store';
 import { getViewer } from './viewer';
@@ -308,3 +310,185 @@ test('nobody but the owner can start one, on any process', async () => {
   await run(startDraft, { from: '3' }, 'onboarding');
   expect(await all()).toBe(before);
 });
+
+const company = (answer: string) => run(answerCompany, { questionId: 'q4', answer });
+const make = async () => {
+  await start((await record()).draft!.number);
+  finish();
+};
+const back = async () => run(goBack, { from: `${(await record()).draft!.number}` });
+const hasCompanyStep = async () => (await record()).draft!.steps.some((s) => s.id === 'send-score');
+
+test('going back twice: an answer the draft already holds is still used, not new', async () => {
+  await company('yes');
+  await make();
+  await back();
+  expect((await view()).questions.answered[0]).toMatchObject({ id: 'q4', draft: 4, canChange: true });
+  await back();
+  const v = await view();
+  expect(v.draft.number).toBe(5);
+  expect(await hasCompanyStep()).toBe(true);
+  expect(v.drafting).toBeNull();
+  expect(v.questions.answered[0].canChange).toBe(false);
+  expect(v.draft.steps.find((s) => s.id === 'interview')!.answers).toMatchObject([{ text: "Yes, it's an outside company.", used: true }]);
+});
+
+test('an answer changed in between is new, and takes the step off again', async () => {
+  await company('yes');
+  await make();
+  await back();
+  await run(changeAnswer, { questionId: 'q4' });
+  await company('no');
+  await back();
+  expect(await hasCompanyStep()).toBe(true);
+  const v = await view();
+  expect(v.drafting).toMatchObject({ state: 'can_start', answers: 1 });
+  expect(v.draft.steps.find((s) => s.id === 'interview')!.answers.map((a) => [a.text.slice(0, 3), a.used])).toEqual([['Yes', true], ['No,', false]]);
+  await make();
+  expect(await hasCompanyStep()).toBe(false);
+  const { draft } = await view();
+  expect(draft.rows.map((r) => r.name)).not.toContain('TalentCheck');
+  expect(draft.arrows.some((a) => [a.from, a.to].includes('send-score'))).toBe(false);
+  expect(draft.steps.find((s) => s.id === 'interview')!.answers).toMatchObject([{ text: "No, it's one of our teams.", used: true }]);
+});
+
+test('"No" adds no step, even when the company is on the list', async () => {
+  await run((f) => addCompany({ values: { name: '', does: '' }, errors: {} }, f), { name: 'TalentCheck', does: 'Tests people' });
+  await company('no');
+  await make();
+  expect(await hasCompanyStep()).toBe(false);
+});
+
+test('a source withdrawn before the draft adds no step, until it can be used again', async () => {
+  await company('yes');
+  await send('q3');
+  const consent = async (answer: string) => {
+    as('farah-aziz');
+    await run(answerConsent, { sourceId: 's5', answer });
+    as('arjun-rao');
+  };
+  await consent('refused');
+  expect(await making()).toMatchObject({ answers: 1 });
+  await make();
+  expect((await record()).draft!.number).toBe(3);
+  expect(JSON.stringify(await view())).not.toMatch(/Send the test score|when the test is booked/);
+  // Nothing more to use, so no draft that would change nothing.
+  expect(await making()).toBeNull();
+  await consent('given');
+  expect(await making()).toMatchObject({ answers: 1 });
+  await make();
+  expect(await hasCompanyStep()).toBe(true);
+});
+
+test('"No" takes the step off, even when the source behind it has been removed', async () => {
+  await company('yes');
+  await make();
+  await back();
+  await run(changeAnswer, { questionId: 'q4' });
+  await company('no');
+  await back();
+  await run(removeSource, { sourceId: 's5' });
+  expect(await hasCompanyStep()).toBe(true);
+  expect(await making()).toMatchObject({ answers: 1 });
+  await make();
+  expect(await hasCompanyStep()).toBe(false);
+});
+
+test('a source withdrawn while the AI works adds no step either', async () => {
+  await company('yes');
+  await start();
+  as('farah-aziz');
+  await run(answerConsent, { sourceId: 's5', answer: 'refused' });
+  finish();
+  expect((await record()).draft!.number).toBe(3);
+  expect(await hasCompanyStep()).toBe(false);
+});
+
+test.each([
+  ['answered, and a draft used it', async () => { await send('q1'); await make(); }, 'Arjun Rao has already answered this.'],
+  [
+    'passed on, then answered',
+    async () => {
+      await run((f) => passOn({ values: { personId: '' }, errors: {} }, f), { questionId: 'q1', personId: 'farah-aziz' });
+      as('farah-aziz');
+      await send('q1');
+    },
+    'Farah Aziz has already answered this.',
+  ],
+  [
+    'its source removed',
+    () => run(removeSource, { sourceId: 's8' }),
+    "A source behind this question was removed, so the AI isn't asking it any more. Copy your words if you'll need them.",
+  ],
+])('words sent from an old page are not lost in silence: %s', async (_, meanwhile, message) => {
+  await meanwhile();
+  as('mei-lin');
+  expect(await send('q1', 'From Mei')).toEqual({ values: { text: 'From Mei' }, errors: { text: message } });
+  // A viewer learns nothing by trying.
+  as('ben-carter');
+  expect(await send('q1', 'x')).toBe('to /p/recruitment/draft');
+});
+
+test('a question goes when its source is removed, but its answer stays', async () => {
+  await send('q3', 'Talent searches further.');
+  await run(removeSource, { sourceId: 's1' });
+  const { questions } = await view();
+  expect(questions).toMatchObject({ paused: 0, open: [{ id: 'q4' }] });
+  expect(questions.answered.map((a) => a.id)).toEqual(['q3']);
+  await run(removeSource, { sourceId: 's4' });
+  expect((await view()).questions.answered).toMatchObject([{ id: 'q3', ask: null, text: 'Talent searches further.' }]);
+});
+
+test('Sources says how many open questions go with a source', async () => {
+  const rows = sourcesFor(await record(), person('arjun-rao'))!.rows!;
+  expect(rows.filter((r) => r.openQuestions > 0).map((r) => [r.id, r.openQuestions])).toEqual([['s1', 2], ['s4', 1], ['s5', 1], ['s8', 1]]);
+});
+
+test('whatever people do, and in any order, the draft agrees with the answers it used', async () => {
+  let seed = 7;
+  const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+  let drafts = 0;
+  for (let walk = 0; walk < 100; walk++) {
+    jar = new Map();
+    const did: string[] = [];
+    const act = async (name: string, how: () => Promise<unknown> | void) => {
+      did.push(name);
+      await how();
+    };
+    for (let i = 0; i < 40; i++) {
+      as('arjun-rao');
+      const before = (await record()).draft!.number;
+      const q = `q${1 + pick(3)}`;
+      const moves: (() => Promise<unknown>)[] = [
+        () => act(`send ${q}`, () => send(q, `words ${i}`)),
+        () => act(`change ${q}`, () => run(changeAnswer, { questionId: q })),
+        () => act('yes', () => company('yes')),
+        () => act('no', () => company('no')),
+        () => act('change q4', () => run(changeAnswer, { questionId: 'q4' })),
+        () => act('start', () => start(before)),
+        () => act('start, fail', () => start(before, { fail: '1' })),
+        () => act('wait', () => void wait(4000 + pick(15_000))),
+        () => act('make', make),
+        () => act('back', back),
+        () => act('retry', async () => run(retryDraft, { job: (await job())?.id ?? '' })),
+        () => act('consent', () => {
+          as('farah-aziz');
+          return run(answerConsent, { sourceId: 's5', answer: pick(3) ? 'given' : 'refused' });
+        }),
+      ];
+      await moves[pick(moves.length)]();
+      const { draft, earlierDrafts, questions } = await record();
+      const { number, steps, arrows, rows, uses } = draft!;
+      if (number !== before) drafts++;
+      const how = did.join(', ');
+      const ids = steps.map((s) => s.id);
+      expect([...earlierDrafts!, draft!].map((d) => d.number), how).toEqual(Array.from({ length: number }, (_, n) => n + 1));
+      expect(new Set(ids).size, how).toBe(ids.length);
+      for (const a of arrows) expect(ids, how).toEqual(expect.arrayContaining([a.from, a.to]));
+      expect(new Set(steps.map((s) => s.rowId)), how).toEqual(new Set(rows.map((r) => r.id)));
+      expect(ids.includes('send-score'), how).toBe(Boolean(uses.find((u) => u.questionId === 'q4')?.text.startsWith('Yes')));
+      expect(questions!.every((x) => x.answer || x.draft === number || !ids.includes(x.stepId)), how).toBe(true);
+    }
+  }
+  expect(drafts).toBeGreaterThan(300);
+}, 30_000);

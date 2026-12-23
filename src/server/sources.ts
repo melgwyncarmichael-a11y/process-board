@@ -4,6 +4,7 @@ import type { Answer, Asked, SourceRow, SourcesView } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
 import { draftingFor } from './drafting';
 import { PEOPLE, type ExcerptPart, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
+import { isGone, isLatest } from './question-status';
 import { answerNow, canQuote, isCovered, needsPermission, statusOf } from './source-status';
 
 const nameOf = (id: string) => PEOPLE.find((p) => p.id === id)!.name;
@@ -126,6 +127,9 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
       canManage: canRemoveSource(record, source, person),
       usedBy: used && record.draft?.readBy.includes(id) ? record.draft.number : undefined,
       usedInSteps: (record.draft?.steps ?? []).filter((s) => s.evidence.some((e) => e.sourceId === id)).length,
+      openQuestions: (record.questions ?? []).filter(
+        (q) => !q.answer && isLatest(record, q) && !isGone(record, q) && q.because.some((b) => b.sourceId === id),
+      ).length,
       personal: personalIn(source),
       preview: canQuote(source) ? excerpt?.map((line) => quoteFrom(source, line)) : undefined,
       visible: Object.fromEntries(visible.map((v) => [v.what, { by: nameOf(v.by), reason: v.reason }])),

@@ -18,6 +18,13 @@ export function RemoveSource({ processId, source }: { processId: string; source:
           ) : (
             <p>Draft {source.usedBy} already used this source. The draft won&apos;t change.</p>
           ))}
+        {source.openQuestions > 0 && (
+          <p>
+            {source.openQuestions === 1
+              ? "1 open question rests on it. It'll go too, with anything people have typed."
+              : `${source.openQuestions} open questions rest on it. They'll go too, with anything people have typed.`}
+          </p>
+        )}
       </PageHeading>
       <form action={removeSource} className={form.actions}>
         <input type="hidden" name="processId" value={processId} />

@@ -110,7 +110,10 @@ export type DraftRecord = {
   copyOf?: { number: number; by: string; at: string };
   /** The ids of the sources it was made from. */
   readBy: string[];
+  /** The answers it was made with, as they were then. People can change theirs after the owner goes back. */
+  uses: UsedAnswer[];
 };
+export type UsedAnswer = { questionId: string; stepId: string; by: string; at: string; text: string };
 /** A draft being made, or one that failed. */
 export type DraftingRecord = {
   id: string;
@@ -234,8 +237,9 @@ const draftOf = (
     guide: quotes([guide])[0],
     people: quotes([people])[0],
   })),
-  // Filled in below, from the sources.
+  // Both are filled in below, from the sources and the questions.
   readBy: [],
+  uses: [],
 });
 
 const given = (...ids: string[]): SourceRecord['consent'] => ({
@@ -1092,13 +1096,24 @@ const SAMPLE: ProcessRecord[] = [
   },
 ];
 
-/** Every sample draft read the sources that are marked as used. */
+/** Only for a question with an answer. */
+export const usedAnswer = ({ id, stepId, answer }: QuestionRecord): UsedAnswer => {
+  const { by, at, text } = answer!;
+  return { questionId: id, stepId, by, at, text };
+};
+
+/** Every sample draft read the sources that are marked as used, and used the answers about earlier drafts. */
 export const PROCESSES: ProcessRecord[] = SAMPLE.map((p) => {
   const readBy = p.sources.filter((s) => s.used).map((s) => s.id);
+  const filled = (d: DraftRecord): DraftRecord => ({
+    ...d,
+    readBy,
+    uses: (p.questions ?? []).flatMap((q) => (q.answer && q.draft < d.number ? [usedAnswer(q)] : [])),
+  });
   return {
     ...p,
-    ...(p.draft && { draft: { ...p.draft, readBy } }),
-    ...(p.earlierDrafts && { earlierDrafts: p.earlierDrafts.map((d) => ({ ...d, readBy })) }),
+    ...(p.draft && { draft: filled(p.draft) }),
+    ...(p.earlierDrafts && { earlierDrafts: p.earlierDrafts.map(filled) }),
   };
 });
 

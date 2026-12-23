@@ -4,7 +4,7 @@ import { savedLabel, shortDate } from '@/lib/when';
 import { capabilitiesFor, roleFor } from './access';
 import { isWorking } from './drafting';
 import { evidenceFor } from './evidence';
-import { isLatest, isPaused, openQuestions } from './question-status';
+import { isGone, isLatest, isPaused, openQuestions } from './question-status';
 import { PEOPLE, type Person, type ProcessRecord, type QuestionRecord } from './sample-data';
 
 export const nameOf = (id: string) => PEOPLE.find((p) => p.id === id)!.name;
@@ -63,7 +63,7 @@ export function questionsFor(record: ProcessRecord, person: Person, now = new Da
 
   return {
     open: open.sort((a, b) => Number(b.isMine) - Number(a.isMine)),
-    paused: questions.filter((q) => isLatest(record, q) && !q.answer && isPaused(record, q)).length,
+    paused: questions.filter((q) => isLatest(record, q) && !q.answer && isPaused(record, q) && !isGone(record, q)).length,
     answered: questions.flatMap((q) =>
       q.answer
         ? [

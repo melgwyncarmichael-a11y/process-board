@@ -40,6 +40,8 @@ export type SourceRow = {
   usedBy?: number;
   /** How many steps in that draft quote it. */
   usedInSteps: number;
+  /** Unanswered questions about the latest draft that rest on it. They go if it is removed. */
+  openQuestions: number;
   /** Personal data in it, in words: what is hidden, and what the AI can see. */
   personal: { hidden: string; visible?: string };
   /** What the AI would see, line by line, while everyone agrees. Hidden words are only ever a label. */

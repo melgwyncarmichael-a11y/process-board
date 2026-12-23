@@ -7,9 +7,16 @@ import { limitsFor } from './ai-limits';
 import { draftingFor } from './drafting';
 import { evidenceFor } from './evidence';
 import { goBackFor, previousOf } from './previous-draft';
-import { openQuestions } from './question-status';
+import { isLatest, isUsedBy, openQuestions } from './question-status';
 import { nameOf, questionsFor } from './questions';
-import type { DraftRecord, Person, ProcessRecord, StepRecord } from './sample-data';
+import {
+  type DraftRecord,
+  type Person,
+  type ProcessRecord,
+  type StepRecord,
+  type UsedAnswer,
+  usedAnswer,
+} from './sample-data';
 
 const NO_EVIDENCE =
   'Nothing it came from can be used now. Add a source, or ask someone who knows this step to check it.';
@@ -44,6 +51,10 @@ function differencesIn({ steps, differences = [] }: DraftRecord, { sources }: Pr
   return { shown, hidden: differences.length - shown.length };
 }
 
+/** Whether an answer wasn't in the draft before. */
+const isNewSince = (previous: DraftRecord | undefined) => (u: UsedAnswer) =>
+  !previous?.uses.some((p) => p.questionId === u.questionId && p.text === u.text && p.by === u.by);
+
 /** null without access to the process. Viewers see approved versions only, never a draft. */
 export function draftFor(record: ProcessRecord, person: Person): DraftView | null {
   const role = roleFor(record, person);
@@ -55,16 +66,22 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
   if (!draft) return { canSee: true, draft: null, drafting };
   const { number, rows, steps, arrows, copyOf } = draft;
   const previous = previousOf(record);
-  const answered = questions.filter((q) => q.answer && q.draft <= number);
+  const said = ({ text, by, at }: UsedAnswer, isUsed: boolean) => ({
+    text,
+    by: nameOf(by),
+    at: shortDate(new Date(at)),
+    used: isUsed,
+  });
+  const waiting = questions.filter((q) => q.answer && isLatest(record, q) && !isUsedBy(draft, q)).map(usedAnswer);
   const asked = new Set(openQuestions(record).map((q) => q.stepId));
   const mapSteps = steps.map((step): MapStep => {
     const { id, name, rowId } = step;
     const evidence = evidenceFor(step, sources);
-    const answers = answered.flatMap(({ stepId, answer, draft: about }) =>
-      stepId === id
-        ? [{ text: answer!.text, by: nameOf(answer!.by), at: shortDate(new Date(answer!.at)), used: about < number }]
-        : [],
-    );
+    const here = (a: UsedAnswer) => a.stepId === id;
+    const answers = [
+      ...draft.uses.filter(here).map((a) => said(a, true)),
+      ...waiting.filter(here).map((a) => said(a, false)),
+    ];
     return { id, name, rowId, hasQuestion: asked.has(id), evidence, confidence: confidenceIn(step, evidence), answers };
   });
   return {
@@ -81,7 +98,7 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
     copyOf: copyOf ? { number: copyOf.number, by: nameOf(copyOf.by), at: shortDate(new Date(copyOf.at)) } : null,
     differences: differencesIn(draft, record),
     limits: limitsFor(record, mapSteps),
-    answersUsed: copyOf ? 0 : answered.filter((q) => q.draft === previous?.number).length,
+    answersUsed: copyOf ? 0 : draft.uses.filter(isNewSince(previous)).length,
     goBack: goBackFor(record, person),
   };
 }

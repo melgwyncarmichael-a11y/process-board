@@ -141,7 +141,11 @@ test('nothing left, paused, and never any', () => {
   expect(done).toHaveTextContent('Arjun Rao, 18 Dec');
   expect(within(done).getAllByRole('button', { name: /^Change my answer/, hidden: true })).toHaveLength(4);
   all.unmount();
-  const paused = show('mei-lin', { ...recruitment, sources: recruitment.sources.filter((s) => s.id !== 's4') });
+  const refused = { type: 'people' as const, people: [{ personId: 'farah-aziz', answer: 'refused' as const }] };
+  const paused = show('mei-lin', {
+    ...recruitment,
+    sources: recruitment.sources.map((s) => (s.id === 's4' ? { ...s, consent: refused } : s)),
+  });
   expect(screen.getByText("1 question is paused, because a source it rests on can't be used now.")).toBeInTheDocument();
   paused.unmount();
   const hidden = show('mei-lin', { ...having({ q3: answer('Ours') }), sources: recruitment.sources.filter((s) => s.id !== 's4') });

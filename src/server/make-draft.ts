@@ -1,5 +1,6 @@
 import 'server-only';
-import type { DraftRecord, DraftingRecord, ProcessRecord, QuestionRecord } from './sample-data';
+import { COMPANY_ANSWERS } from '@/lib/questions';
+import { type DraftRecord, type DraftingRecord, type ProcessRecord, type QuestionRecord, usedAnswer } from './sample-data';
 
 // The simulated AI. The real one replaces this file. It never makes anything up: a first draft is written
 // in the sample data, and a next one is the same map with what people answered.
@@ -22,12 +23,21 @@ export function stageOf(job: DraftingRecord, now: number): Stage {
 export const percentOf = (job: DraftingRecord, now: number) =>
   Math.min(99, Math.max(0, Math.round(((now - job.startedAt) / total(job)) * 100)));
 
-/** An outside company the owner has confirmed gets its step. */
-function addCompanyStep(draft: DraftRecord, record: ProcessRecord, { id, company, because }: QuestionRecord) {
+/** An outside company the owner has confirmed gets its step. One they say isn't loses it. */
+function followCompanyAnswer(draft: DraftRecord, record: ProcessRecord, { id, company, because, answer }: QuestionRecord) {
   const step = company?.step;
-  const listed = record.companies?.find((c) => c.name.toLowerCase() === company?.name.toLowerCase());
-  // Not listed: the answer was no, or the company has been removed since.
-  if (!step || !listed || draft.steps.some((s) => s.id === step.id)) return;
+  if (!step) return;
+  const there = draft.steps.find((s) => s.id === step.id);
+  if (answer!.text !== COMPANY_ANSWERS.yes) {
+    if (!there) return;
+    draft.steps = draft.steps.filter((s) => s !== there);
+    draft.arrows = draft.arrows.filter((a) => a.from !== there.id && a.to !== there.id);
+    draft.rows = draft.rows.filter((r) => r.id !== there.rowId || draft.steps.some((s) => s.rowId === r.id));
+    return;
+  }
+  // Not listed: it has been taken off Sources since.
+  const listed = record.companies?.find((c) => c.name.toLowerCase() === company.name.toLowerCase());
+  if (there || !listed) return;
   const at = draft.steps.findIndex((s) => s.id === step.before);
   if (at === -1) throw new Error(`${id} needs the step ${step.before}`);
   if (!draft.rows.some((r) => r.id === listed.id)) draft.rows.push({ id: listed.id, name: listed.name, outside: true });
@@ -36,19 +46,21 @@ function addCompanyStep(draft: DraftRecord, record: ProcessRecord, { id, company
   draft.arrows.push({ from: step.id, to: step.before });
 }
 
-/** `read`: the ids of the sources that could still be used at the end. */
+/** `read`: the sources that could still be used at the end. `answers`: the ones that go into it. */
 export function makeDraft(
   record: ProcessRecord,
   job: DraftingRecord,
   read: string[],
+  answers: QuestionRecord[],
 ): { draft: DraftRecord; questions: QuestionRecord[] } {
-  const { draft: before, firstDraft, questions = [] } = record;
+  const { draft: before, firstDraft } = record;
   if (!before) {
-    const { questions: asked, rows, steps, arrows } = structuredClone(firstDraft!);
-    return { draft: { number: job.makes, rows, steps, arrows, readBy: read }, questions: asked };
+    const { questions, rows, steps, arrows } = structuredClone(firstDraft!);
+    return { draft: { number: job.makes, rows, steps, arrows, readBy: read, uses: [] }, questions };
   }
   const { copyOf: _, ...map } = structuredClone(before);
-  const draft: DraftRecord = { ...map, number: job.makes, readBy: read };
-  for (const q of questions) if (job.answers.includes(q.id)) addCompanyStep(draft, record, q);
+  const kept = map.uses.filter((u) => !answers.some((q) => q.id === u.questionId));
+  const draft: DraftRecord = { ...map, number: job.makes, readBy: read, uses: [...kept, ...answers.map(usedAnswer)] };
+  for (const q of answers) followCompanyAnswer(draft, record, q);
   return { draft, questions: [] };
 }

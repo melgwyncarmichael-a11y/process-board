@@ -197,6 +197,8 @@ test.each([
   const seen = questionId === 'q3' && ['farah-aziz', 'daniel-ong', 'mei-lin'].includes(who) && processId === 'recruitment';
   const sent = sendAnswer(start, form(questionId, fields));
   if (seen) expect(await sent).toMatchObject({ errors: { text: 'This question has been passed to someone else.' } });
+  // Siti works on onboarding, so she can see who answered this one.
+  else if (processId === 'onboarding') expect(await sent).toMatchObject({ values: { text: 'x' }, errors: { text: expect.stringMatching(/ has already answered this\.$/) } });
   else await expect(sent).rejects.toThrow(`to /p/${processId}/draft`);
   for (const act of [() => passOn(start, form(questionId, fields)), () => answerCompany(form(questionId, fields)), () => changeAnswer(form(questionId, fields))]) {
     await expect(act()).rejects.toThrow(`to /p/${processId}/draft`);

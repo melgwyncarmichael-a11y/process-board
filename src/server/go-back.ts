@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { logChange } from './log-change';
+import { isUsedBy } from './question-status';
 import { comesAlong, goBackFor, previousOf } from './previous-draft';
 import { SAMPLE_NOW_TEXT } from './sample-data';
 import { text } from './source-form';
@@ -26,7 +27,8 @@ export async function goBack(form: FormData): Promise<void> {
     if (!record) return;
     const to = previousOf(record)!;
     const number = from + 1;
-    for (const q of record.questions ?? []) if (comesAlong(from, to, q)) q.draft = number;
+    // An answer that draft was made with is part of the copy, so it isn't new.
+    for (const q of record.questions ?? []) if (comesAlong(from, to, q) && !isUsedBy(to, q)) q.draft = number;
     record.earlierDrafts = [...record.earlierDrafts!, record.draft!];
     record.draft = {
       ...structuredClone(to),

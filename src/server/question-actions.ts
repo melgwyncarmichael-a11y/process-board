@@ -6,7 +6,7 @@ import { type AnswerState, COMPANY_ANSWERS, MAX_ANSWER, type PassOnState, type S
 import { savedLabel } from '@/lib/when';
 import { logChange } from './log-change';
 import { hasVisibleText } from './new-process';
-import { isLatest, isPaused } from './question-status';
+import { isGone, isLatest, isPaused } from './question-status';
 import { canAnswer, canAsk, canChange, nameOf, questionsFor } from './questions';
 import { ASK_BY, type ProcessRecord, type QuestionRecord, SAMPLE_NOW_TEXT } from './sample-data';
 import { text } from './source-form';
@@ -19,7 +19,11 @@ import { getViewer } from './viewer';
 const MAX_UNSENT = 10_000;
 const SET_ASIDE =
   "The draft has changed and no longer has this step, so the question is set aside. Copy your words if you'll need them.";
+const REMOVED =
+  "A source behind this question was removed, so the AI isn't asking it any more. Copy your words if you'll need them.";
 const PASSED_ON = 'This question has been passed to someone else.';
+
+const alreadyBy = (name: string) => `${name} has already answered this.`;
 
 /** The question a form is about, on the latest draft, if this person may answer it. */
 async function questionIn(form: FormData) {
@@ -46,7 +50,12 @@ async function questionIn(form: FormData) {
     const q = record?.questions?.find((x) => x.id === questionId);
     return Boolean(record && q && !q.answer && !isLatest(record, q) && canAnswer(record, q, viewer));
   };
-  return { viewer, find, found: find(now), passedOn, setAside, back };
+  /** Who answered it, for people working on the process. A draft may have used the answer since their page opened. */
+  const answeredBy = () => {
+    const record = now.records.find((r) => r.id === processId);
+    return record && questionsFor(record, viewer)?.answered.find((q) => q.id === questionId)?.by;
+  };
+  return { viewer, find, found: find(now), passedOn, setAside, answeredBy, back };
 }
 
 /** Line breaks stay. Other control characters, and marks that make text read backwards, go. */
@@ -69,7 +78,7 @@ function keepUnsent(q: QuestionRecord, personId: string, words: string) {
 /** Saves while someone types. Does nothing once the question is answered, or is someone else's. */
 export async function saveUnsent(form: FormData): Promise<Saved> {
   const { viewer, find, found } = await questionIn(form);
-  if (!found || found.q.answer || found.q.kind === 'company') return {};
+  if (!found || found.q.answer || found.q.kind === 'company' || isGone(found.record, found.q)) return {};
   return changeData((data) => {
     const now = find(data);
     if (!now || now.q.answer) return {};
@@ -80,11 +89,13 @@ export async function saveUnsent(form: FormData): Promise<Saved> {
 }
 
 export async function sendAnswer(_previous: AnswerState, form: FormData): Promise<AnswerState> {
-  const { viewer, find, found, passedOn, setAside, back } = await questionIn(form);
+  const { viewer, find, found, passedOn, setAside, answeredBy, back } = await questionIn(form);
   const typed = text(form, 'text');
   const problem = (words: string): AnswerState => ({ values: { text: typed }, errors: { text: words } });
   if (passedOn()) return problem(PASSED_ON);
   if (setAside()) return problem(SET_ASIDE);
+  const by = answeredBy();
+  if (!found && by) return problem(alreadyBy(by));
   if (!found || found.q.kind === 'company') redirect(back);
   // The button people without JavaScript use.
   if (text(form, 'then') === 'save') {
@@ -104,7 +115,8 @@ export async function sendAnswer(_previous: AnswerState, form: FormData): Promis
     const now = find(data);
     if (!now) return PASSED_ON;
     const { record, q } = now;
-    if (q.answer) return `${nameOf(q.answer.by)} has already answered this.`;
+    if (q.answer) return alreadyBy(nameOf(q.answer.by));
+    if (isGone(record, q)) return REMOVED;
     if (isPaused(record, q)) {
       keepUnsent(q, viewer.id, typed);
       return "This question is paused, because a source it rests on can't be used now. Your words are saved.";
