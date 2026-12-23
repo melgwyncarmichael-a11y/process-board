@@ -38,6 +38,7 @@ const NOTHING: Capabilities = {
   canAcceptSuggestions: false,
   canAddSources: false,
   canAnswerQuestions: false,
+  canSaveNumbers: false,
   canComment: false,
   canSendForVerification: false,
   canSetSignOffFlag: false,
@@ -48,7 +49,7 @@ const NOTHING: Capabilities = {
 
 test.each<[string, Partial<Capabilities>]>([
   ['ben-carter', {}],
-  ['farah-aziz', { canViewEvidence: true, canAddSources: true, canAnswerQuestions: true, canComment: true }],
+  ['farah-aziz', { canViewEvidence: true, canAddSources: true, canAnswerQuestions: true, canSaveNumbers: true, canComment: true }],
   [
     'raj-kumar',
     {
@@ -70,6 +71,7 @@ test.each<[string, Partial<Capabilities>]>([
       canAcceptSuggestions: true,
       canAddSources: true,
       canAnswerQuestions: true,
+      canSaveNumbers: true,
       canComment: true,
       canSendForVerification: true,
       canSetSignOffFlag: true,

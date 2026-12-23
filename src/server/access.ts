@@ -35,6 +35,7 @@ export function capabilitiesFor(record: ProcessRecord, person: Person): Capabili
     canAcceptSuggestions: is('owner'),
     canAddSources: is('contributor', 'owner'),
     canAnswerQuestions: is('contributor', 'verifier', 'owner'),
+    canSaveNumbers: is('contributor', 'owner'),
     canComment: !is('viewer'),
     canSendForVerification: is('owner'),
     canSetSignOffFlag: is('owner') || canVerifyLaneIds.length > 0,

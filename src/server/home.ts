@@ -150,6 +150,7 @@ export function homeFor(person: Person, records = PROCESSES, now = SAMPLE_NOW, a
       const process = visible.find((v) => v.process.id === a.processId)?.process;
       if (!process || (a.evidenceOnly && !process.can.canViewEvidence)) return [];
       const full = process.can.canComment;
+      if (a.workersOnly && !full) return [];
       return [
         {
           id: a.id,

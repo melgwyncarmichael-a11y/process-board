@@ -14,6 +14,7 @@ export type Capabilities = {
   canAcceptSuggestions: boolean;
   canAddSources: boolean;
   canAnswerQuestions: boolean;
+  canSaveNumbers: boolean;
   canComment: boolean;
   canSendForVerification: boolean;
   canSetSignOffFlag: boolean;

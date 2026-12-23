@@ -15,3 +15,15 @@ export function logChange({ activity }: Data, record: ProcessRecord, by: Pick<Pe
     at: SAMPLE_NOW_TEXT,
   });
 }
+
+/** For the savings numbers. Viewers aren't told, so the process's own date, which they can see, stays the same. */
+export function logNumbers({ activity }: Data, record: ProcessRecord, by: Pick<Person, 'name'>) {
+  activity.unshift({
+    id: crypto.randomUUID(),
+    processId: record.id,
+    actor: by.name,
+    text: `changed the savings numbers of ${record.name}`,
+    workersOnly: true,
+    at: SAMPLE_NOW_TEXT,
+  });
+}

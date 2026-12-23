@@ -4,6 +4,7 @@ import type { Arrow, Row } from '@/lib/map';
 import type { QuestionKind } from '@/lib/questions';
 import type { Answer, SourceKind } from '@/lib/sources';
 import type { AccessLevel, Role, VersionStatus } from '@/lib/types';
+import type { NumbersKind, SavedProcess, SavedStep } from '@/lib/savings';
 import type { Due } from '@/lib/when';
 
 // Harbourline Services is made up, and so is everyone and everything in this file.
@@ -126,6 +127,8 @@ export type DraftingRecord = {
   answers: string[];
   willFail: boolean;
 };
+/** by: a person's id. steps: by the step's id, including steps that aren't on the map now. */
+export type SavingsRecord = { process?: SavedProcess; steps: Record<string, SavedStep> };
 export type ProcessRecord = {
   id: string;
   name: string;
@@ -150,6 +153,8 @@ export type ProcessRecord = {
   drafting?: DraftingRecord;
   /** What the simulated AI makes from the sources, for a process without a draft. */
   firstDraft?: Pick<DraftRecord, 'rows' | 'steps' | 'arrows'> & { questions: QuestionRecord[] };
+  /** What people put in about time, cost and errors. Beside the drafts, so a new draft or version keeps them. */
+  savings?: SavingsRecord;
   accessRequests?: { personId: string; role: Role; due: Due }[];
   version?: {
     number: number;
@@ -170,6 +175,8 @@ export type ActivityRecord = {
   viewerText?: string;
   /** Only for people who can see the process's sources. */
   evidenceOnly?: boolean;
+  /** Never for viewers, whatever they may see. */
+  workersOnly?: boolean;
 };
 
 export const PEOPLE: Person[] = [
@@ -208,6 +215,14 @@ const asking = (draft: number, date: string, list: Asking[]): QuestionRecord[] =
     due: { date },
     ...rest,
   }));
+
+const numbersBy = (
+  by: string,
+  at: string,
+  how: NumbersKind,
+  [minutes, wrongIn100, minutesToFix, fees]: number[],
+  whatIf?: SavedStep['whatIf'],
+): SavedStep => ({ today: { minutes, wrongIn100, minutesToFix, fees }, whatIf, how, by, at, rev: 'sample' });
 
 const draftOf = (
   number: number,
@@ -316,6 +331,25 @@ const SAMPLE: ProcessRecord[] = [
       ['IT ticket export', 'tickets', '140 rows, last 90 days', waiting('raj-kumar'), { inTasks: 'the IT ticket export' }],
     ]),
     companies: [{ id: 'techsupply', name: 'TechSupply', does: 'Delivers laptops' }],
+    savings: {
+      process: {
+        timesAMonth: 25, hourlyCost: 45, setupCost: 6000, monthlyCost: 120,
+        by: 'mei-lin', at: '2026-12-17T10:00:00+08:00', rev: 'sample',
+      },
+      // Nobody has put in "Plan first week" yet.
+      steps: {
+        'offer-signed': numbersBy('mei-lin', '2026-12-17T10:00:00+08:00', 'guess', [10, 0, 0, 0]),
+        'ask-it-laptop': numbersBy('mei-lin', '2026-12-17T10:00:00+08:00', 'measured', [12, 12, 20, 0]),
+        'chase-role': numbersBy('farah-aziz', '2026-12-16T15:00:00+08:00', 'guess', [40, 4, 20, 0]),
+        'deliver-laptop': numbersBy('mei-lin', '2026-12-17T10:00:00+08:00', 'measured', [0, 0, 0, 35]),
+        'set-up-laptop': numbersBy('farah-aziz', '2026-12-16T15:00:00+08:00', 'guess', [40, 12, 45, 0]),
+        'email-salary': numbersBy('mei-lin', '2026-12-17T10:00:00+08:00', 'measured', [15, 16, 25, 0], {
+          minutes: 3,
+          wrongIn100: 2,
+        }),
+        'add-to-payroll': numbersBy('mei-lin', '2026-12-17T10:00:00+08:00', 'measured', [12, 10, 25, 0]),
+      },
+    },
     earlierDrafts: [
       draftOf(
         2,
