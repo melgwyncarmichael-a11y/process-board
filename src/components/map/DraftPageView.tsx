@@ -97,6 +97,9 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
                 Compare with draft {previous.number}
               </Link>
             )}
+            <Link href={`/p/${processId}/savings`} className="btn">
+              Savings
+            </Link>
             <ViewSwitch list={list} href={(asList) => links.view(asList, chosen)} />
           </div>
         }

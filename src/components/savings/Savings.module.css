@@ -1,0 +1,204 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-width: 0;
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.totals > div {
+  padding: 12px 14px;
+  border: 2px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.totals dt {
+  font-size: 15px;
+}
+
+.totals dd {
+  margin: 0;
+}
+
+.number {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.detail {
+  color: var(--mute);
+  font-size: 13px;
+}
+
+.worse {
+  color: var(--signal-text);
+  font-weight: 700;
+}
+
+.start {
+  padding: 14px 16px;
+  border: 2px solid var(--ink);
+}
+
+.facts {
+  margin: 0;
+  padding: 0;
+  color: var(--mute);
+  font-size: 14px;
+  list-style: none;
+}
+
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 40px;
+  align-items: flex-start;
+}
+
+.columns > :first-child {
+  flex: 3 1 460px;
+  min-width: 0;
+}
+
+.columns > :last-child {
+  flex: 2 1 340px;
+  min-width: 0;
+}
+
+.steps th:not(:first-child),
+.steps td:not(.none) {
+  text-align: right;
+}
+
+.steps tbody th {
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}
+
+.steps tbody th:first-child {
+  padding-left: 8px;
+}
+
+.steps b {
+  white-space: nowrap;
+}
+
+.chosen {
+  background: var(--grey);
+}
+
+.chosen a {
+  font-weight: 700;
+}
+
+.none {
+  color: var(--mute);
+}
+
+.chosen .none {
+  color: var(--ink);
+}
+
+.note {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 14px;
+  border-top: 10px solid var(--ink);
+  overflow-wrap: anywhere;
+}
+
+.panel h2 {
+  font-size: 24px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 92px) minmax(0, 92px);
+  gap: 10px 12px;
+  align-items: center;
+}
+
+.grid > b {
+  font-size: 13px;
+}
+
+.line {
+  display: contents;
+}
+
+.wide {
+  grid-column: 1 / -1;
+}
+
+.grid input {
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+}
+
+.grid [aria-invalid='true'] {
+  border-color: var(--signal-text);
+}
+
+.page input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+
+.how {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.how legend {
+  padding: 0;
+  font-weight: 700;
+}
+
+.how label {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  min-height: 44px;
+}
+
+.how input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--ink);
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 20px;
+  align-items: end;
+}
+
+.bar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
