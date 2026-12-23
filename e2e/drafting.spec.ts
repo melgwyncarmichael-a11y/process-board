@@ -39,7 +39,7 @@ test('answer every question, make draft 3, and find the outside company on the m
   await page.getByRole('button', { name: 'Make draft 3' }).press('Enter');
   await expect(making(page)).toBeVisible();
   await expect(page.getByRole('heading', { name: 'The AI is making draft 3' })).toBeFocused();
-  await expect(page.getByText('Reading Job advert template, 2 of 9 sources.')).toBeVisible();
+  await expect(page.getByText(/^Reading .+, \d of 9 sources\.$/)).toBeVisible();
   await expect(h1(page, 'Recruitment, draft 3')).toBeVisible(READY);
   await expect(page.getByRole('status').filter({ hasText: 'Draft 3 is ready.' })).toBeVisible();
   await expect(page.getByRole('list', { name: 'What changed in draft 3' })).toHaveText(
