@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import form from '@/components/form/Form.module.css';
 import type { DraftLinks } from '@/lib/draft-links';
 import type { AnsweredQuestion, QuestionsView } from '@/lib/questions';
@@ -18,6 +19,8 @@ type Props = {
   /** From the address: the question to pass on, or to answer for someone else. */
   ask?: string;
   answer?: string;
+  /** What comes after the open questions. */
+  children?: ReactNode;
 };
 
 const questions = (n: number) => `${n} ${n === 1 ? 'question' : 'questions'}`;
@@ -56,7 +59,7 @@ function Answered({ processId, list, links, items }: { processId: string; list: 
   );
 }
 
-export function Questions({ processId, name, draftNumber, view: { open, paused, answered }, list, links, chosen, ask, answer }: Props) {
+export function Questions({ processId, name, draftNumber, view: { open, paused, answered }, list, links, chosen, ask, answer, children }: Props) {
   const mine = open.filter((q) => q.isMine).length;
   const drafts = [...new Set(answered.map((q) => q.draft))].sort((a, b) => b - a);
   const none = open.length === 0 && paused === 0;
@@ -97,6 +100,7 @@ export function Questions({ processId, name, draftNumber, view: { open, paused, 
           answering={answer === q.id}
         />
       ))}
+      {children}
       {drafts.map((draft) => (
         <Answered key={draft} processId={processId} list={list} links={links} items={answered.filter((q) => q.draft === draft)} />
       ))}

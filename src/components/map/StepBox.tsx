@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { Fragment } from 'react';
 import { type DraftMap, around } from '@/lib/map';
 import form from '@/components/form/Form.module.css';
 import type { DraftLinks } from '@/lib/draft-links';
@@ -12,6 +13,10 @@ type Props = { processId: string; draft: DraftMap; id: string; list: boolean; li
 export function StepBox({ processId, draft, id, list, links, questionId }: Props) {
   const step = draft.steps.find((s) => s.id === id)!;
   const row = draft.rows.find((r) => r.id === step.rowId)!;
+  const answers = [
+    { id: 'used', title: 'Answers this draft used', list: step.answers.filter((a) => a.used) },
+    { id: 'answers', title: 'Answers for the next draft', list: step.answers.filter((a) => !a.used) },
+  ].filter((a) => a.list.length > 0);
   const { after, backFrom, then, backTo } = around(draft, id);
   return (
     <section className={styles.box} aria-labelledby="step">
@@ -43,11 +48,11 @@ export function StepBox({ processId, draft, id, list, links, questionId }: Props
       {then.length === 0 && <p>Last step.</p>}
       <h3 id="evidence">Where this came from</h3>
       <EvidenceList processId={processId} evidence={step.evidence} labelledBy="evidence" />
-      {step.answers.length > 0 && (
-        <>
-          <h3 id="answers">Answers for the next draft</h3>
-          <ul className={styles.evidence} aria-labelledby="answers">
-            {step.answers.map((a, i) => (
+      {answers.map(({ id: key, title, list: given }) => (
+        <Fragment key={key}>
+          <h3 id={key}>{title}</h3>
+          <ul className={styles.evidence} aria-labelledby={key}>
+            {given.map((a, i) => (
               <li key={i}>
                 <p className={styles.words}>“{a.text}”</p>{' '}
                 <p className={form.hint}>
@@ -56,8 +61,8 @@ export function StepBox({ processId, draft, id, list, links, questionId }: Props
               </li>
             ))}
           </ul>
-        </>
-      )}
+        </Fragment>
+      ))}
       <p>
         <Link href={links.back(id)}>Back to the {list ? 'list' : 'map'}</Link>
       </p>

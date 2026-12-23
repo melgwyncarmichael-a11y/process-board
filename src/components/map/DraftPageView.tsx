@@ -5,7 +5,10 @@ import { CompareDrafts } from '@/components/changes/CompareDrafts';
 import { GuideAndPeople } from '@/components/changes/GuideAndPeople';
 import { WhatChanged } from '@/components/changes/WhatChanged';
 import changes from '@/components/changes/Changes.module.css';
+import { InTheMaking } from '@/components/drafting/InTheMaking';
+import { MakeDraft } from '@/components/drafting/MakeDraft';
 import { Questions } from '@/components/questions/Questions';
+import { AiLimits } from './AiLimits';
 import { MoveFocus } from './MoveFocus';
 import { ProcessMap } from './ProcessMap';
 import { StepBox } from './StepBox';
@@ -55,17 +58,27 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
       </PageHeading>
     );
   }
+  const { drafting } = view;
+  const inTheMaking = <InTheMaking processId={processId} view={drafting} list={list} />;
+  const start =
+    drafting && drafting.state !== 'working' && drafting.state !== 'failed' ? (
+      <MakeDraft processId={processId} view={drafting} list={list} />
+    ) : null;
   if (!view.draft) {
     return (
-      <PageHeading title={`${name}: no draft yet`}>
-        <p>The AI drafts the map from your sources.</p>
-        <p>
-          <Link href={`/p/${processId}/sources`}>Go to Sources</Link>
-        </p>
-      </PageHeading>
+      <>
+        <PageHeading title={`${name}: no draft yet`}>
+          <p>The AI drafts the map from your sources.</p>
+          <p>
+            <Link href={`/p/${processId}/sources`}>Go to Sources</Link>
+          </p>
+        </PageHeading>
+        {inTheMaking}
+        {start}
+      </>
     );
   }
-  const { draft, questions, previous, copyOf, differences, goBack } = view;
+  const { draft, questions, previous, copyOf, differences, limits, answersUsed, goBack } = view;
   const links = draftLinks(processId, list);
   if (previous && compare === String(previous.number)) {
     return <CompareDrafts {...{ processId, name, draft, previous, goBack, list, links }} />;
@@ -95,6 +108,7 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
           </p>
         )}
       </PageHeading>
+      {inTheMaking}
       <Steps draft={draft} chosen={chosen} links={links} />
       {chosen && (
         <StepBox
@@ -119,13 +133,21 @@ export function DraftPageView({ processId, name, view, list = false, step, ask, 
           chosen={chosen}
           ask={ask}
           answer={answer}
-        />
-        {(previous || hasPairs) && (
-          <div className={changes.aside}>
-            {previous && <WhatChanged changes={changesBetween(previous, draft)} links={links} number={draft.number} />}
-            {hasPairs && <GuideAndPeople processId={processId} differences={differences} links={links} />}
-          </div>
-        )}
+        >
+          {start}
+        </Questions>
+        <div className={changes.aside}>
+          {previous && (
+            <WhatChanged
+              changes={changesBetween(previous, draft)}
+              links={links}
+              number={draft.number}
+              answers={answersUsed}
+            />
+          )}
+          <AiLimits processId={processId} limits={limits} links={links} />
+          {hasPairs && <GuideAndPeople processId={processId} differences={differences} links={links} />}
+        </div>
       </div>
     </>
   );

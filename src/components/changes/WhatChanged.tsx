@@ -21,11 +21,19 @@ export function ChangeList({ changes, links, number }: Props) {
   );
 }
 
-export function WhatChanged(props: Props) {
+/** answers: how many went into this draft. */
+export function WhatChanged({ answers, ...props }: Props & { answers: number }) {
   return (
     <section className={styles.panel} aria-labelledby="changed">
       <h2 id="changed">What changed in draft {props.number}</h2>
       <ChangeList {...props} />
+      {answers > 0 && (
+        <p>
+          {answers === 1
+            ? "1 answer went into it. It's on its step."
+            : `${answers} answers went into it. They're on their steps.`}
+        </p>
+      )}
     </section>
   );
 }

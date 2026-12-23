@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { PageHeading } from '@/components/PageHeading';
-import form from '@/components/form/Form.module.css';
+import { MakeDraft } from '@/components/drafting/MakeDraft';
 import areas from '@/components/areas/Areas.module.css';
 import { PRIVATE, PRIVATE_KINDS, type Private, stillHidden } from '@/lib/privacy';
 import type { SourcesView as View } from '@/lib/sources';
@@ -35,7 +35,7 @@ function tellThem(visible: Private[]): string {
 }
 
 export function SourcesView({ processId, name, view, answering, permitting, previewing, changed }: Props) {
-  const { total, rows, companies, asked, canAdd, colleagues } = view;
+  const { total, rows, companies, asked, canAdd, colleagues, hasDraft, drafting } = view;
   const permission = rows?.find((r) => r.id === permitting && r.canRecordPermission);
   const preview = rows?.find((r) => r.id === previewing) ?? rows?.find((r) => r.preview) ?? rows?.[0];
   const answered = asked.filter((a) => a.answer !== 'waiting');
@@ -109,18 +109,18 @@ export function SourcesView({ processId, name, view, answering, permitting, prev
               </ul>
             </section>
           )}
-          {canAdd && (
-            <div className={styles.section}>
-              <div>
-                <button type="button" className="btn btn-primary" disabled>
-                  Read sources and draft the workflow
-                </button>
-              </div>
-              <p className={form.hint}>
-                Drafting is coming soon. Sources on hold are left out until everyone has agreed.
-              </p>
-            </div>
+          {!hasDraft && drafting && drafting.state !== 'working' && drafting.state !== 'failed' && (
+            <MakeDraft processId={processId} view={drafting} />
           )}
+          {(drafting?.state === 'working' || drafting?.state === 'failed') && (
+            <p>
+              {drafting.state === 'working'
+                ? `The AI is making draft ${drafting.makes}.`
+                : `Draft ${drafting.makes} didn't finish.`}{' '}
+              <Link href={`/p/${processId}/draft`}>Go to the draft</Link>
+            </p>
+          )}
+          {canAdd && !hasDraft && !drafting && <p>Only the owner can have the AI make the first draft.</p>}
         </div>
         <div className={styles.side}>
           {rows && <Preview processId={processId} source={preview} />}

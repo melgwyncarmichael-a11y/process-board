@@ -1,3 +1,4 @@
+import type { DraftingView } from './drafting';
 import { MAX_NAME } from './new-process';
 import type { Private, QuotePart } from './privacy';
 
@@ -79,6 +80,8 @@ export type SourcesView = {
   canAdd: boolean;
   /** Who can be asked for consent. Empty unless this person can add sources. */
   colleagues: Colleague[];
+  hasDraft: boolean;
+  drafting: DraftingView | null;
 };
 
 /** What the browser sends about a source. Never what's inside it. */

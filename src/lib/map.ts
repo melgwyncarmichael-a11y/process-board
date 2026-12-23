@@ -2,6 +2,7 @@ import type { PlainDraft } from './changes';
 import type { DraftingView } from './drafting';
 import type { QuotePart } from './privacy';
 import type { QuestionsView } from './questions';
+import type { SourceKind, SourceStatus } from './sources';
 
 /** Who does the steps in one row of the map: a team, or an outside company. */
 export type Row = { id: string; name: string; outside: boolean };
@@ -12,8 +13,8 @@ export type MapStep = {
   hasQuestion: boolean;
   evidence: Evidence[];
   confidence: Confidence;
-  /** What people have told the AI since this draft. */
-  answers: { text: string; by: string; at: string }[];
+  /** What people have told the AI about it. used: this draft was made with it. */
+  answers: { text: string; by: string; at: string; used: boolean }[];
 };
 export type Evidence =
   | { state: 'shown'; sourceId: string; source: string; at?: string; quote: QuotePart[] }
@@ -37,9 +38,22 @@ export type DraftView =
       /** Set when the owner went back: this draft is a copy of that one. */
       copyOf: { number: number; by: string; at: string } | null;
       differences: Differences;
+      limits: AiLimits;
+      /** How many answers went into this draft. */
+      answersUsed: number;
       /** null unless this person can go back to the previous draft. */
       goBack: GoBack | null;
     };
+
+/** What the AI made this draft from, what it left out, and what to double-check. */
+export type AiLimits = {
+  /** Sources it read that can still be used. */
+  read: { kind: SourceKind; count: number }[];
+  notRead: { id: string; name: string; why: Exclude<SourceStatus, 'read'> }[];
+  /** It read them, but they can't be used now. */
+  lost: number;
+  check: { id: string; name: string; why: string }[];
+};
 
 export type Difference = { step: { id: string; name: string }; guide: Evidence; people: Evidence };
 /** Where the official guide and what people say disagree. hidden: a source behind it can't be used now. */

@@ -17,7 +17,7 @@ export type DraftingView =
       /** Development only: offer to make it fail. */
       canFail: boolean;
     }
-  | { state: 'nothing_to_read' }
+  | { state: 'nothing_to_read'; makes: number }
   /** The simulated AI has no first draft for this process. */
   | { state: 'no_sample' }
   | {

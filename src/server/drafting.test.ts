@@ -284,7 +284,7 @@ test('a first draft with nothing left to read fails instead of being empty', asy
   finish();
   expect(await making('mei-lin', 'payroll-changes')).toMatchObject({ state: 'failed', makes: 1 });
   await run(retryDraft, { job: (await job('payroll-changes'))!.id }, 'payroll-changes');
-  expect(await making('mei-lin', 'payroll-changes')).toEqual({ state: 'nothing_to_read' });
+  expect(await making('mei-lin', 'payroll-changes')).toEqual({ state: 'nothing_to_read', makes: 1 });
 });
 
 test('a process without a sample draft says so, to its owner only', () => {

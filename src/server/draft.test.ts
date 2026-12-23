@@ -139,7 +139,9 @@ test.each(['waiting', 'refused'] as const)('%s: the words go from every step, an
   for (const who of ['mei-lin', 'raj-kumar', 'farah-aziz']) {
     const view = draftFor(record, person(who))!;
     expect(JSON.stringify(view)).not.toMatch(/Laptop pls|Which role|TechSupply says/);
-    expect(JSON.stringify(view.canSee && view.draft)).not.toContain('Raj Kumar');
+    // His own answer on another step names him. Nothing about the source does.
+    const about = view.canSee && view.draft && [view.limits, view.draft.steps.map((s) => [s.evidence, s.confidence])];
+    expect(JSON.stringify(about)).not.toContain('Raj Kumar');
   }
 });
 

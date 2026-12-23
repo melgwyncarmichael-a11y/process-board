@@ -119,7 +119,7 @@ test('an answer closes the question everywhere, and is kept for the next draft',
   expect(view(refusing(record, 's4'), 'mei-lin').answered[0]).toMatchObject({ ask: null, text: 'Talent tries again' });
 });
 
-test('answers to an earlier draft are listed, but not changed or used again', () => {
+test('answers to an earlier draft are listed, stay on their steps, and cannot be changed', () => {
   const seen = view(PROCESSES[0], 'siti-rahman');
   expect(seen.answered.map((a) => [a.by, a.draft, a.canChange])).toEqual([
     ['Siti Rahman', 2, false],
@@ -127,7 +127,10 @@ test('answers to an earlier draft are listed, but not changed or used again', ()
   ]);
   const draft = draftFor(PROCESSES[0], person('mei-lin'))!;
   if (!draft.canSee || !draft.draft) throw new Error('no draft');
-  expect(draft.draft.steps.flatMap((s) => s.answers)).toEqual([]);
+  expect(draft.draft.steps.flatMap((s) => s.answers.map((a) => [s.id, a.by, a.used]))).toEqual([
+    ['ask-it-laptop', 'Raj Kumar', true],
+    ['email-salary', 'Siti Rahman', true],
+  ]);
 });
 
 test('someone who may no longer answer has no task, and the owner can still pass it on', () => {

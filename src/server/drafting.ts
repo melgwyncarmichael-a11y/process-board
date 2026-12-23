@@ -29,8 +29,9 @@ export function startFor(record: ProcessRecord) {
   if (draft && answers.length === 0) return null;
   if (!draft && !firstDraft) return { state: 'no_sample' } as const;
   const reads = sources.filter(canRead);
-  if (reads.length === 0) return { state: 'nothing_to_read' } as const;
-  return { state: 'can_start', makes: (draft?.number ?? 0) + 1, reads, answers } as const;
+  const makes = (draft?.number ?? 0) + 1;
+  if (reads.length === 0) return { state: 'nothing_to_read', makes } as const;
+  return { state: 'can_start', makes, reads, answers } as const;
 }
 
 function leftOut(source: SourceRecord): LeftOut[] {

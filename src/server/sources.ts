@@ -2,6 +2,7 @@ import 'server-only';
 import { LABELS, PRIVATE, type QuotePart, sentenceCase, stillHidden } from '@/lib/privacy';
 import type { Answer, Asked, SourceRow, SourcesView } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
+import { draftingFor } from './drafting';
 import { PEOPLE, type ExcerptPart, type Person, type ProcessRecord, type SourceRecord } from './sample-data';
 import { answerNow, canQuote, isCovered, needsPermission, statusOf } from './source-status';
 
@@ -144,5 +145,8 @@ export function sourcesFor(record: ProcessRecord, person: Person): SourcesView |
     colleagues: can.canAddSources
       ? colleaguesOn(record, person).map((p) => ({ id: p.id, label: `${p.name}, ${p.job}` }))
       : [],
+    // A viewer isn't told about drafts.
+    hasDraft: roleFor(record, person) !== 'viewer' && Boolean(record.draft),
+    drafting: draftingFor(record, person),
   };
 }

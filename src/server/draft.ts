@@ -1,12 +1,13 @@
 import 'server-only';
 import type { PlainDraft } from '@/lib/changes';
-import type { Confidence, Differences, DraftView, Evidence } from '@/lib/map';
+import type { Confidence, Differences, DraftView, Evidence, MapStep } from '@/lib/map';
 import { shortDate } from '@/lib/when';
 import { roleFor } from './access';
+import { limitsFor } from './ai-limits';
 import { draftingFor } from './drafting';
 import { evidenceFor } from './evidence';
 import { goBackFor, previousOf } from './previous-draft';
-import { isLatest, openQuestions } from './question-status';
+import { openQuestions } from './question-status';
 import { nameOf, questionsFor } from './questions';
 import type { DraftRecord, Person, ProcessRecord, StepRecord } from './sample-data';
 
@@ -54,7 +55,18 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
   if (!draft) return { canSee: true, draft: null, drafting };
   const { number, rows, steps, arrows, copyOf } = draft;
   const previous = previousOf(record);
+  const answered = questions.filter((q) => q.answer && q.draft <= number);
   const asked = new Set(openQuestions(record).map((q) => q.stepId));
+  const mapSteps = steps.map((step): MapStep => {
+    const { id, name, rowId } = step;
+    const evidence = evidenceFor(step, sources);
+    const answers = answered.flatMap(({ stepId, answer, draft: about }) =>
+      stepId === id
+        ? [{ text: answer!.text, by: nameOf(answer!.by), at: shortDate(new Date(answer!.at)), used: about < number }]
+        : [],
+    );
+    return { id, name, rowId, hasQuestion: asked.has(id), evidence, confidence: confidenceIn(step, evidence), answers };
+  });
   return {
     canSee: true,
     drafting,
@@ -62,21 +74,14 @@ export function draftFor(record: ProcessRecord, person: Person): DraftView | nul
       number,
       rows,
       arrows,
-      steps: steps.map((step) => {
-        const { id, name, rowId } = step;
-        const evidence = evidenceFor(step, sources);
-        const answers = questions.flatMap(({ stepId, answer, ...q }) =>
-          answer && stepId === id && isLatest(record, q)
-            ? [{ text: answer.text, by: nameOf(answer.by), at: shortDate(new Date(answer.at)) }]
-            : [],
-        );
-        return { id, name, rowId, hasQuestion: asked.has(id), evidence, confidence: confidenceIn(step, evidence), answers };
-      }),
+      steps: mapSteps,
     },
     questions: questionsFor(record, person)!,
     previous: previous ? picture(previous) : null,
     copyOf: copyOf ? { number: copyOf.number, by: nameOf(copyOf.by), at: shortDate(new Date(copyOf.at)) } : null,
     differences: differencesIn(draft, record),
+    limits: limitsFor(record, mapSteps),
+    answersUsed: copyOf ? 0 : answered.filter((q) => q.draft === previous?.number).length,
     goBack: goBackFor(record, person),
   };
 }
