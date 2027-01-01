@@ -43,7 +43,8 @@ test('shows every problem at its field, keeps what was typed and goes to the fir
   await userEvent.click(screen.getByRole('checkbox', { name: 'HR' }));
   await userEvent.click(screen.getByRole('button', { name: 'Create and add sources' }));
 
-  const area = await screen.findByRole('combobox', { name: 'Which process area is it in?' });
+  await screen.findByText('Choose a process area.');
+  const area = screen.getByRole('combobox', { name: 'Which process area is it in?' });
   expect(area).toHaveAccessibleDescription('Choose a process area.');
   expect(area).toBeInvalid();
   expect(area).toHaveFocus();
