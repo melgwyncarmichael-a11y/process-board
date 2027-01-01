@@ -40,6 +40,22 @@ function problems(...input: Input): string[] {
       if (boxes.some((b) => touch(line, b))) found.push('line through a card');
     });
   }
+  // Crossing is fine. Running along each other makes two arrows look like one.
+  const parts = lines.flatMap(({ points }, line) =>
+    points.slice(1).map(([x2, y2], i) => {
+      const [x1, y1] = points[i];
+      return { line, x: [Math.min(x1, x2), Math.max(x1, x2)], y: [Math.min(y1, y2), Math.max(y1, y2)] };
+    }),
+  );
+  const shared = (a: number[], b: number[]) => Math.min(a[1], b[1]) - Math.max(a[0], b[0]);
+  const along = (a: number[], b: number[], c: number[], d: number[]) => shared(a, b) > 1 && shared(c, d) > -2;
+  const onTop = pairs(parts).some(([a, b]) => {
+    if (a.line === b.line) return false;
+    const flat = a.y[0] === a.y[1] && b.y[0] === b.y[1];
+    const upright = a.x[0] === a.x[1] && b.x[0] === b.x[1];
+    return (flat && along(a.x, b.x, a.y, b.y)) || (upright && along(a.y, b.y, a.x, b.x));
+  });
+  if (onTop) found.push('lines on top of each other');
   return [...new Set(found)];
 }
 
@@ -77,6 +93,11 @@ test('no arrows, two starts, one step, and nothing at all', () => {
   expect(columns(rowsOf(2), steps('r0', 'r1', 'r0'), [arrow(0, 2), arrow(1, 2)])).toEqual([0, 0, 1]);
   expect(problems(rowsOf(1), steps('r0'), [])).toEqual([]);
   expect(problems([], [], [])).toEqual([]);
+});
+
+test('a line leaving one card and a line reaching the next one stay apart', () => {
+  const input: Input = [rowsOf(2), steps('r0', 'r1', 'r0', 'r1'), [arrow(0, 3), arrow(1, 2)]];
+  expect(problems(...input)).toEqual([]);
 });
 
 test('500 random maps: nothing overlaps and no line crosses a card', () => {

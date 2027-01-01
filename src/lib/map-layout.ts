@@ -6,6 +6,8 @@ export const NAMES_WIDTH = 124;
 /** How far apart two lines in the same gap are. */
 const TRACK = 8;
 const LETTER = 7;
+/** Closer than this, two lines look like one. */
+const APART = 4;
 
 type Point = [x: number, y: number];
 export type MapLayout = {
@@ -88,14 +90,33 @@ export function layoutMap(
   const gapTop = (r: number) => (r === 0 ? 0 : top[r - 1] + CARD.height);
   height += gapHeight[rows.length];
 
-  /** Lines on the same side of a card are spread along it. */
-  const port = (row: number, list: Arrow[], arrow: Arrow) =>
-    top[row] + (CARD.height * (list.indexOf(arrow) + 1)) / (list.length + 1);
+  /** Where lines meet the side of a card, from its top. */
+  const spread = (list: Arrow[]) => list.map((_, i) => (CARD.height * (i + 1)) / (list.length + 1));
+  const arrives = new Map<Arrow, number>();
+  for (const { id } of steps) into(id).forEach((arrow, i) => arrives.set(arrow, spread(into(id))[i]));
+
+  // Lines leaving a card share the gap with those reaching the next one. At the same height they would look
+  // like one line, so the leaving ones make room. The others can't: their labels need the space.
+  const leaves = new Map<Arrow, number>();
+  const idAt = new Map([...places].map(([id, { row, col }]) => [`${row} ${col}`, id]));
+  const straight = new Set(routes.filter((r) => r.first === undefined).map((r) => r.arrow));
+  for (const [id, { row, col }] of places) {
+    const out = outOf(id);
+    const next = idAt.get(`${row} ${col + 1}`);
+    const used = next ? into(next).map((arrow) => arrives.get(arrow)!) : [];
+    const isFree = (y: number) => used.every((u) => Math.abs(u - y) >= APART);
+    const free = Array.from({ length: CARD.height - 1 }, (_, i) => i + 1).filter(isFree);
+    let heights = spread(out);
+    if (!out.some((arrow) => straight.has(arrow)) && !heights.every(isFree) && free.length > out.length) {
+      heights = out.map((_, i) => free[Math.floor((free.length * (i + 1)) / (out.length + 1))]);
+    }
+    out.forEach((arrow, i) => leaves.set(arrow, heights[i]));
+  }
   const trackX = (c: number, n: number) => gapLeft(c) + 10 + n * TRACK;
 
   const lines = routes.map(({ arrow, from, to, first, far }) => {
-    const start: Point = [left[from.col] + CARD.width, port(from.row, outOf(arrow.from), arrow)];
-    const end: Point = [left[to.col], port(to.row, into(arrow.to), arrow)];
+    const start: Point = [left[from.col] + CARD.width, top[from.row] + leaves.get(arrow)!];
+    const end: Point = [left[to.col], top[to.row] + arrives.get(arrow)!];
     const points: Point[] = [start];
     if (first !== undefined) {
       const x = trackX(from.col + 1, first);
