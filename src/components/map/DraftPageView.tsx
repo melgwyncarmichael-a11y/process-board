@@ -16,7 +16,6 @@ import { StepsList } from './StepsList';
 import { ViewSwitch } from './ViewSwitch';
 import { changesBetween } from '@/lib/changes';
 import { draftLinks } from '@/lib/draft-links';
-import styles from './Map.module.css';
 
 type Props = {
   processId: string;

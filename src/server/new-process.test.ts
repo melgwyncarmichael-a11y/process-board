@@ -28,6 +28,7 @@ test.each<[Partial<NewProcess>, object]>([
   [{ name: '' }, { name: 'Enter a name, such as "Leaver checklist".' }],
   [{ name: '\u200b\u200b' }, { name: 'Enter a name, such as "Leaver checklist".' }],
   [{ name: 'x'.repeat(81) }, { name: 'Use 80 characters or fewer.' }],
+  [{ name: 'On\u200Bboarding' }, { name: 'There is already a process called Onboarding. Choose another name.' }],
   [{ name: 'ONBOARDING' }, { name: 'There is already a process called Onboarding. Choose another name.' }],
   [{ area: '' }, { area: 'Choose a process area.' }],
   [{ area: 'Made up' }, { area: 'Choose a process area.' }],

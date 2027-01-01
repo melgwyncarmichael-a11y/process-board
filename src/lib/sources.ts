@@ -1,5 +1,5 @@
 import type { DraftingView } from './drafting';
-import { MAX_NAME } from './new-process';
+import { MAX_NAME, nameKey } from './new-process';
 import type { Private, QuotePart } from './privacy';
 
 /** In the order people choose from. */
@@ -152,11 +152,9 @@ export const wordsLabel = (words: number) => `${words} ${words === 1 ? 'word' : 
 export const countWords = (text: string) =>
   [...new Intl.Segmenter(undefined, { granularity: 'word' }).segment(text)].filter((s) => s.isWordLike).length;
 
-const key = (name: string) => name.normalize('NFC').trim().toLowerCase();
-
 export function nameProblem(name: string, taken: string[], pasted = false): string | undefined {
   if (name.length > MAX_FILE_NAME) return `This name is too long. Use ${MAX_FILE_NAME} characters or fewer.`;
-  const same = taken.find((t) => key(t) === key(name));
+  const same = taken.find((t) => nameKey(t) === nameKey(name));
   return same && `There's already a source called ${same}. ${pasted ? 'Use another title' : 'Rename the file'}, or remove the other one first.`;
 }
 

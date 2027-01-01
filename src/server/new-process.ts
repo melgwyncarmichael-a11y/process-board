@@ -1,5 +1,5 @@
 import 'server-only';
-import { type FormState, MAX_NAME, type NewProcess, type NewProcessOptions } from '@/lib/new-process';
+import { type FormState, MAX_NAME, type NewProcess, type NewProcessOptions, nameKey } from '@/lib/new-process';
 import type { AccessLevel } from '@/lib/types';
 import { AREAS, PEOPLE, type Person, type ProcessRecord, SAMPLE_NOW_TEXT } from './sample-data';
 
@@ -55,9 +55,8 @@ export function checkNewProcess(
 ): FormState['errors'] {
   const { name, area, level, teams, approverId, groupId } = values;
   const errors: FormState['errors'] = {};
-  const key = (n: string) => cleanName(n).toLowerCase();
   // Names are visible to everyone, so saying one is taken gives nothing away.
-  const taken = records.find((p) => key(p.name) === key(name));
+  const taken = records.find((p) => nameKey(p.name) === nameKey(name));
 
   if (!hasVisibleText(name)) errors.name = 'Enter a name, such as "Leaver checklist".';
   else if (name.length > MAX_NAME) errors.name = `Use ${MAX_NAME} characters or fewer.`;

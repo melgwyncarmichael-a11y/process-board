@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import type { GroupState } from '@/lib/groups';
-import { MAX_NAME } from '@/lib/new-process';
+import { MAX_NAME, nameKey } from '@/lib/new-process';
 import { roleFor } from './access';
 import { groupsFor } from './groups';
 import { cleanName, hasVisibleText } from './new-process';
@@ -22,7 +22,7 @@ const text = (form: FormData, field: string) => {
 function nameProblem(name: string, others: { name: string }[]): string | undefined {
   if (!hasVisibleText(name)) return 'Enter a name, such as "New starters".';
   if (name.length > MAX_NAME) return `Use ${MAX_NAME} characters or fewer.`;
-  const taken = others.find((g) => g.name.toLowerCase() === name.toLowerCase());
+  const taken = others.find((g) => nameKey(g.name) === nameKey(name));
   return taken && `You already have a group called ${taken.name}. Choose another name.`;
 }
 
@@ -57,20 +57,29 @@ export async function createGroup(_previous: GroupState, form: FormData): Promis
 
 export async function renameGroup(_previous: GroupState, form: FormData): Promise<GroupState> {
   const viewer = await getViewer();
-  const { records, groups } = await getData();
-  const group = groups.find((g) => g.id === text(form, 'groupId') && g.creatorId === viewer.id);
-  if (!group) redirect('/groups');
-
+  const id = text(form, 'groupId');
   const name = cleanName(text(form, 'name'));
-  const others = groupsFor(viewer, groups, records).filter((g) => g.id !== group.id);
-  const problem = nameProblem(name, others);
-  if (problem) return { values: { name, area: group.area }, errors: { name: problem } };
+  /** The group, and what is wrong with its new name. Nothing if it isn't theirs, or has gone. */
+  const check = ({ records, groups }: Data) => {
+    const group = groups.find((g) => g.id === id && g.creatorId === viewer.id);
+    const others = groupsFor(viewer, groups, records).filter((g) => g.id !== id);
+    return group && { group, problem: nameProblem(name, others) };
+  };
 
-  await changeData((data) => {
-    data.groups.find((g) => g.id === group.id)!.name = name;
-  });
+  let found = check(await getData());
+  if (found && !found.problem) {
+    found = await changeData((data) => {
+      // Again, because another tab may have renamed or removed a group since.
+      const now = check(data);
+      if (now && !now.problem) now.group.name = name;
+      return now;
+    });
+  }
+  if (!found) redirect('/groups');
+  const { group, problem } = found;
+  if (problem) return { values: { name, area: group.area }, errors: { name: problem } };
   revalidatePath('/', 'layout');
-  redirect(`/groups/${group.id}`);
+  redirect(`/groups/${id}`);
 }
 
 /** Every process stays, with the same people and access. */
@@ -90,15 +99,17 @@ export async function removeGroup(form: FormData): Promise<void> {
 /** Puts ticked processes in the group and takes unticked ones out. Only processes this person owns ever move. */
 export async function chooseProcesses(form: FormData): Promise<void> {
   const viewer = await getViewer();
-  const before = await getData();
   const id = text(form, 'groupId');
-  const group = groupsFor(viewer, before.groups, before.records).find((g) => g.id === id);
-  if (!group) redirect('/groups');
+  const find = ({ groups, records }: Data) => groupsFor(viewer, groups, records).find((g) => g.id === id);
+  if (!find(await getData())) redirect('/groups');
 
   // Only what the form showed: a process added since then wasn't unticked, just unseen.
   const shown = form.getAll('shown');
   const ticked = form.getAll('processes');
   await changeData((data) => {
+    // Again, because another tab may have removed it since.
+    const group = find(data);
+    if (!group) return;
     for (const record of data.records) {
       const mine = roleFor(record, viewer) === 'owner' && record.area === group.area;
       if (!mine || !shown.includes(record.id)) continue;
@@ -108,7 +119,5 @@ export async function chooseProcesses(form: FormData): Promise<void> {
   });
   revalidatePath('/', 'layout');
 
-  const after = await getData();
-  const stillSeen = groupsFor(viewer, after.groups, after.records).some((g) => g.id === id);
-  redirect(stillSeen ? `/groups/${id}` : '/processes');
+  redirect(find(await getData()) ? `/groups/${id}` : '/processes');
 }

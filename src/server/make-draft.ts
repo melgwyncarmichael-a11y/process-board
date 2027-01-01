@@ -1,4 +1,5 @@
 import 'server-only';
+import { nameKey } from '@/lib/new-process';
 import { COMPANY_ANSWERS } from '@/lib/questions';
 import { type DraftRecord, type DraftingRecord, type ProcessRecord, type QuestionRecord, usedAnswer } from './sample-data';
 
@@ -36,7 +37,7 @@ function followCompanyAnswer(draft: DraftRecord, record: ProcessRecord, { id, co
     return;
   }
   // Not listed: it has been taken off Sources since.
-  const listed = record.companies?.find((c) => c.name.toLowerCase() === company.name.toLowerCase());
+  const listed = record.companies?.find((c) => nameKey(c.name) === nameKey(company.name));
   if (there || !listed) return;
   const at = draft.steps.findIndex((s) => s.id === step.before);
   if (at === -1) throw new Error(`${id} needs the step ${step.before}`);

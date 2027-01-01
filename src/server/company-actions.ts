@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { nameKey } from '@/lib/new-process';
 import { type CompanyState, MAX_DOES, MAX_NAME } from '@/lib/sources';
 import { capabilitiesFor, roleFor } from './access';
 import { cleanName, hasVisibleText } from './new-process';
@@ -32,7 +33,7 @@ export async function addCompany(_previous: CompanyState, form: FormData): Promi
   const values = { name: cleanName(text(form, 'name')), does: cleanName(text(form, 'does')) };
   const check = ({ companies = [] }: ProcessRecord): CompanyState | undefined => {
     const errors: CompanyState['errors'] = {};
-    const taken = companies.find((c) => c.name.toLowerCase() === values.name.toLowerCase());
+    const taken = companies.find((c) => nameKey(c.name) === nameKey(values.name));
     if (!hasVisibleText(values.name)) errors.name = "Enter the company's name.";
     else if (values.name.length > MAX_NAME) errors.name = `Use ${MAX_NAME} characters or fewer.`;
     else if (taken) errors.name = `${taken.name} is already on the list.`;

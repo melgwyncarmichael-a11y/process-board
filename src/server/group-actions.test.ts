@@ -52,6 +52,10 @@ test.each([
     { name: 'NEW starters', area: 'Hire to retire' },
     { name: 'You already have a group called New starters. Choose another name.' },
   ],
+  [
+    { name: 'New\u2060 starters', area: 'Hire to retire' },
+    { name: 'You already have a group called New starters. Choose another name.' },
+  ],
   [{ name: 'Leavers', area: 'Made up' }, { area: 'Choose a process area.' }],
 ])('%o is explained', async (fields, errors) => {
   expect((await createGroup(start, form({ ...fields, attempt: 'a' }))).errors).toEqual(errors);
@@ -131,4 +135,37 @@ test('taking out your last process from a group that is not yours leads to the l
   });
   await expect(chooseProcesses(form({ groupId: 'theirs', shown: 'onboarding' }))).rejects.toThrow(/^to \/processes$/);
   expect(await groupOf('onboarding')).toBeUndefined();
+});
+
+describe('when two tabs change groups at the same moment', () => {
+  const outcome = (sent: Promise<unknown>) => sent.catch((e: Error) => e.message);
+  const made = async (name: string) => {
+    const to = await outcome(createGroup(start, form({ name, area: 'Hire to retire', attempt: name })));
+    return String(to).split('/').pop()!;
+  };
+
+  test('a group that is being removed is not renamed', async () => {
+    const id = await made('Leavers');
+    const [, renamed] = await Promise.all([
+      outcome(removeGroup(form({ groupId: id }))),
+      outcome(renameGroup(start, form({ groupId: id, name: 'Joiners' }))),
+    ]);
+    expect(renamed).toBe('to /groups');
+  });
+
+  test('a process is not left in a group that has gone', async () => {
+    const id = await made('Leavers');
+    await Promise.all([
+      outcome(removeGroup(form({ groupId: id }))),
+      outcome(chooseProcesses(form({ groupId: id, shown: 'onboarding', processes: 'onboarding' }))),
+    ]);
+    expect(await groupOf('onboarding')).toBe(MINE);
+  });
+
+  test('two groups do not get the same name', async () => {
+    const ids = [await made('Leavers'), await made('Movers')];
+    const sent = await Promise.all(ids.map((id) => outcome(renameGroup(start, form({ groupId: id, name: 'Joiners' })))));
+    expect(await groupNamed('Joiners')).toHaveLength(1);
+    expect(sent[1]).toMatchObject({ errors: { name: 'You already have a group called Joiners. Choose another name.' } });
+  });
 });

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { nameKey } from '@/lib/new-process';
 import { type AnswerState, COMPANY_ANSWERS, MAX_ANSWER, type PassOnState, type Saved } from '@/lib/questions';
 import { savedLabel } from '@/lib/when';
 import { logChange } from './log-change';
@@ -159,7 +160,7 @@ export async function answerCompany(form: FormData): Promise<void> {
     const { record, q } = now;
     q.answer = { by: viewer.id, at: SAMPLE_NOW_TEXT, text: COMPANY_ANSWERS[answer] };
     const { companies = [] } = record;
-    const listed = companies.some((c) => c.name.toLowerCase() === q.company!.name.toLowerCase());
+    const listed = companies.some((c) => nameKey(c.name) === nameKey(q.company!.name));
     if (answer === 'yes' && !listed) {
       q.answer.companyId = crypto.randomUUID();
       const { name, does } = q.company!;
