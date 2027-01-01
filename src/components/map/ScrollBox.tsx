@@ -16,6 +16,7 @@ type Props = {
  */
 export function ScrollBox({ label, still, children }: Props) {
   return (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only scrolls
     <section
       aria-label={label}
       tabIndex={still ? 0 : undefined}

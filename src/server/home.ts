@@ -87,9 +87,9 @@ export function tasksOn({ record, process: p }: Visible, person: Person, now: Da
 
   for (const source of record.sources) {
     if (source.consent.type !== 'people') continue;
-    for (const asked of mine(source.consent.people)) {
-      const { due } = asked;
-      if (answerNow(asked, source.visible) !== 'waiting' || !due) continue;
+    for (const request of mine(source.consent.people)) {
+      const { due } = request;
+      if (answerNow(request, source.visible) !== 'waiting' || !due) continue;
       tasks.push({
         id: `${id}-consent-${source.id}`,
         kind: 'consent',

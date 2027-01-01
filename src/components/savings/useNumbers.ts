@@ -80,6 +80,7 @@ export function useNumbers({ process, steps }: Saved, state: SaveState) {
   /** Typed while a save was on its way: the next save is on top of that one. */
   const revOf = (part: string) => savedIn(part)?.rev ?? '';
   const last = useRef(state.saved);
+  // oxlint-disable-next-line react/exhaustive-deps -- runs every time, and stops at once unless there was a save
   useEffect(() => {
     if (state.saved === last.current) return;
     last.current = state.saved;

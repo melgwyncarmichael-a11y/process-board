@@ -93,6 +93,7 @@ export function around({ rows, steps, arrows }: DraftMap, id: string) {
     after: into.filter(earlier),
     /** Later steps that send work back here. */
     backFrom: into.filter((n) => !earlier(n)),
+    // oxlint-disable-next-line unicorn/no-thenable -- a list, and never awaited
     then: out.filter((n) => at(n.step.id) > at(id)),
     /** Earlier steps, or itself when the step is repeated. */
     backTo: out.filter((n) => at(n.step.id) <= at(id)),

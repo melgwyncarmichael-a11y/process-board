@@ -55,7 +55,7 @@ export function savingsFor(process: ProcessNumbers, list: StepSavings[]): Saving
   const work = add(steps.map((s) => s.after));
   const after = { ...work, cost: work.cost + monthlyCost };
   // In whole cents, so that tiny errors in the computer's sums can't look like a saving or add a month.
-  const cents = (amount: number) => Math.round(amount * 100);
+  const cents = (money: number) => Math.round(money * 100);
   const cost = cents(today.cost - after.cost);
   return {
     steps,

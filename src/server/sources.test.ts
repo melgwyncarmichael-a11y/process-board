@@ -169,8 +169,8 @@ test('everything is hidden to start with, and nothing real sits behind a label',
 });
 
 test('says in words what was found, and what the AI can see', () => {
-  const words = (id: string, process = 'onboarding') =>
-    sourcesFor(PROCESSES.find((p) => p.id === process)!, person('mei-lin'))!.rows!.find((r) => r.id === id)!.personal;
+  const words = (id: string, processId = 'onboarding') =>
+    sourcesFor(PROCESSES.find((p) => p.id === processId)!, person('mei-lin'))!.rows!.find((r) => r.id === id)!.personal;
   expect(['s1', 's2', 's3', 's4', 's5'].map((id) => words(id))).toEqual([
     { hidden: '1 name and 3 phone numbers hidden' },
     { hidden: 'Salary and bank details hidden' },

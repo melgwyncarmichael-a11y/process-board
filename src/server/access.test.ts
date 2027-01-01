@@ -95,7 +95,7 @@ test('only the owner can export a restricted process', () => {
 });
 
 test('someone with no role has no capabilities to ask for', () => {
-  expect(() => capabilitiesFor(process('disciplinary-cases'), person('mei-lin'))).toThrow();
+  expect(() => capabilitiesFor(process('disciplinary-cases'), person('mei-lin'))).toThrow('No role on this process');
 });
 
 test('a summary without access is only the name', () => {

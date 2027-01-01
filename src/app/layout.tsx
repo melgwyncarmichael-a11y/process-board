@@ -29,7 +29,7 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
           <Sidebar
             company={COMPANY}
             viewer={{ name, job }}
-            groups={(await api.getGroups()).map(({ id, name }) => ({ id, name }))}
+            groups={(await api.getGroups()).map((group) => ({ id: group.id, name: group.name }))}
             switcher={demoRolesEnabled() ? <PersonSwitcher currentId={viewerId} /> : undefined}
           />
           <main id="content" tabIndex={-1} className={styles.content}>

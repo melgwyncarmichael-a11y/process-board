@@ -75,9 +75,10 @@ test('Onboarding: each step sits one place after the furthest step before it', (
 });
 
 test('every sample map is drawn without problems', () => {
-  for (const { draft, name } of PROCESSES) {
-    if (draft) expect(problems(draft.rows, draft.steps, draft.arrows), name).toEqual([]);
-  }
+  const wrong = PROCESSES.flatMap(({ draft, name }) =>
+    draft ? problems(draft.rows, draft.steps, draft.arrows).map((p) => `${name}: ${p}`) : [],
+  );
+  expect(wrong).toEqual([]);
 });
 
 test('work sent back is drawn, but moves nothing', () => {

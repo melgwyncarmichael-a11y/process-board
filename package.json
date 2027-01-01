@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "test": "vitest run",
+    "lint": "oxlint --report-unused-disable-directives",
     "typecheck": "next typegen && tsc --noEmit",
     "e2e": "next build && playwright test"
   },
@@ -27,6 +28,7 @@
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
     "jsdom": "^31.3.0",
+    "oxlint": "^1.100.0",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }

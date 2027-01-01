@@ -1,0 +1,27 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "unicorn", "oxc", "react", "jsx-a11y", "nextjs", "import", "vitest"],
+  "categories": { "correctness": "error" },
+  "rules": {
+    "eslint/no-console": "error",
+    "eslint/no-shadow": "error",
+    "typescript/no-explicit-any": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+
+    // Areas that scroll must be reachable by keyboard.
+    "jsx-a11y/no-noninteractive-tabindex": "off",
+    // role="status" and role="group" are chosen on purpose. The browser tests check them with axe.
+    "jsx-a11y/prefer-tag-over-role": "off",
+    // Vitest takes a second argument: what to say when it fails.
+    "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+    "vitest/no-conditional-expect": "off",
+    "vitest/require-mock-type-parameters": "off"
+  },
+  "overrides": [
+    { "files": ["scripts/**"], "rules": { "eslint/no-console": "off" } },
+    // Playwright's tests, not Vitest's.
+    { "files": ["e2e/**"], "rules": { "vitest/expect-expect": "off", "vitest/valid-expect": "off" } }
+  ],
+  "ignorePatterns": ["docs", ".next", "next-env.d.ts"]
+}

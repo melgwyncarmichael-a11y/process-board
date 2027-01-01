@@ -128,8 +128,8 @@ export function AddSources({ processId, taken, colleagues }: Props) {
       setItems((all) =>
         all.flatMap((i) => {
           if (!sent.has(i.key)) return [i];
-          const problem = sent.get(i.key);
-          return problem ? [{ ...i, problem }] : [];
+          const wrong = sent.get(i.key);
+          return wrong ? [{ ...i, problem: wrong }] : [];
         }),
       );
       setMessage(n > 0 ? `Added ${count(n)}.` : '');
