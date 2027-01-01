@@ -91,7 +91,8 @@ test('low confidence fits beside a question mark, on every width', async ({ page
   const card = page.getByRole('listitem').filter({ has: page.getByRole('link', { name: /^Make the offer/ }) }).first();
   const tag = (await card.getByText('Low confidence', { exact: true }).boundingBox())!;
   const mark = (await card.getByText('?', { exact: true }).boundingBox())!;
-  expect(tag.x + tag.width).toBeLessThanOrEqual(mark.x);
+  // With room to spare: the same words are a little wider on Linux and Windows than on a Mac.
+  expect(mark.x - (tag.x + tag.width)).toBeGreaterThanOrEqual(5);
   await checkLayout(page, 'Draft · Recruitment');
 });
 
