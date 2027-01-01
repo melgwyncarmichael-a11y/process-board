@@ -15,6 +15,12 @@ const server = (port: number, env: Record<string, string>) => ({
 export default defineConfig({
   testDir: './e2e',
   fullyParallel: true,
-  use: { ...devices['Desktop Chrome'], baseURL: `http://localhost:${PORT}` },
+  forbidOnly: Boolean(process.env.CI),
+  use: {
+    ...devices['Desktop Chrome'],
+    baseURL: `http://localhost:${PORT}`,
+    // On GitHub, a failed test leaves a recording to look at.
+    trace: process.env.CI ? 'retain-on-failure' : 'off',
+  },
   webServer: [server(PORT, { DEMO_ROLES: '1' }), server(PLAIN_PORT, { DEMO_ROLES: '' })],
 });

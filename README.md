@@ -6,7 +6,7 @@ A tool for mapping how work gets done and finding where automation could help.
 
 ## Run it
 
-Needs Node 22 or later.
+Needs Node 22.22.2 or later.
 
 ```bash
 npm install
@@ -23,7 +23,10 @@ In development, use **View as** at the bottom of the sidebar to switch between s
 
 ```bash
 npm test                          # unit tests
+npm run lint
 npm run typecheck
 npx playwright install chromium   # once
 npm run e2e                       # browser and accessibility checks
 ```
+
+GitHub runs all of these on every push to `main` and every pull request.
