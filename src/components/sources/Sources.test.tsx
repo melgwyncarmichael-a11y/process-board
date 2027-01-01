@@ -136,7 +136,7 @@ test('if sending fails, everything stays and says so', async () => {
   await choose(file('a.pdf'));
   await userEvent.click(group('a.pdf').getByRole('radio', { name: 'Only mine' }));
   await userEvent.click(screen.getByRole('button', { name: 'Add 1 source' }));
-  expect(await screen.findByText("Nothing was added. Check your connection, then try again.")).toBeInTheDocument();
+  expect(await screen.findByText("We couldn't tell if this was added. Check your connection, then try again.")).toBeInTheDocument();
   expect(group('a.pdf').getByRole('radio', { name: 'Only mine' })).toBeChecked();
 });
 

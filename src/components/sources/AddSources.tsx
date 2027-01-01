@@ -135,7 +135,7 @@ export function AddSources({ processId, taken, colleagues }: Props) {
       setMessage(n > 0 ? `Added ${count(n)}.` : '');
       setFocus({ to: n < checked.length ? 'problem' : 'message' });
     } catch {
-      setProblem('Nothing was added. Check your connection, then try again.');
+      setProblem(`We couldn't tell if ${good.length === 1 ? 'this was' : 'these were'} added. Check your connection, then try again.`);
     } finally {
       setSending(false);
     }

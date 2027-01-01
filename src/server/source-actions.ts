@@ -99,9 +99,14 @@ export async function addSources(processId: string, items: NewSource[], attempt:
   const before = records.find((r) => r.id === processId);
   if (!canAdd(before, viewer) || !Array.isArray(items)) redirect(`/p/${encodeURIComponent(String(processId))}`);
 
-  const key = `sources ${attempt}`;
+  // With the list itself: one that was changed after its answer got lost is not the same thing sent twice.
+  const key = `sources ${attempt} ${JSON.stringify(items)}`;
   const { good, errors } = sortOut(items, before, viewer);
-  if (!attempts.has(key) && good.length === 0) return { errors };
+  if (!attempts.has(key) && good.length === 0) {
+    // Their page may not show yet what the first try added.
+    revalidatePath('/', 'layout');
+    return { errors };
+  }
 
   const result = await changeData((data): AddResult => {
     // Looked up and checked again, because the same list may have arrived twice.

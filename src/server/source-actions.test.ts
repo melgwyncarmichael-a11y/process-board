@@ -311,3 +311,11 @@ test('answering for your own words says nothing in the activity', async () => {
   expect(statusOf((await record()).sources[0])).toBe('refused');
   expect((await getData()).activity).toHaveLength(before);
 });
+
+test('a list changed after its answer got lost is not taken for the first one', async () => {
+  await addSources('onboarding', [file()], 'a');
+  const changed = file({ whose: 'colleagues', people: ['raj-kumar'] });
+  // Saying it worked would leave Raj Kumar unasked.
+  expect((await addSources('onboarding', [changed], 'a')).errors[0].text).toMatch(/already a source called Laptops\.zip/);
+  expect(await added()).toHaveLength(1);
+});
