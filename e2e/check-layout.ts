@@ -13,7 +13,8 @@ export async function checkLayout(page: Page, title: string) {
       () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
     );
     expect(overflow, `sideways scroll at ${width}px`).toBeLessThanOrEqual(0);
-    const { violations } = await new AxeBuilder({ page }).analyze();
+    // The title is checked above, which waits. A page that refreshes itself has none for an instant.
+    const { violations } = await new AxeBuilder({ page }).disableRules('document-title').analyze();
     expect(violations.map((v) => `${v.id}: ${v.nodes[0].html}`)).toEqual([]);
   }
 }
