@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { SaveState } from '@/lib/savings';
 import { PEOPLE, PROCESSES, type ProcessRecord } from '@/server/sample-data';
@@ -132,7 +132,7 @@ test('someone else saved first: it says so, and saving again replaces theirs', a
   type('Minutes each time, what if', '9');
   await save();
   expect(await screen.findByRole('alert')).toHaveTextContent('Farah Aziz changed the numbers.');
-  expect(screen.getByRole('alert')).toHaveFocus();
+  await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus());
   expect(box('Minutes each time, what if')).toHaveValue('9');
   await save();
   expect(sent()).toMatchObject({ 'step:email-salary:rev': 'theirs' });

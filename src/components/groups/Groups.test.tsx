@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { groupFor, groupsFor } from '@/server/groups';
 import { GROUPS, PEOPLE, PROCESSES } from '@/server/sample-data';
@@ -86,7 +86,7 @@ test('a problem is tied to its field, and what was typed stays', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Make group' }));
   const area = screen.getByRole('combobox', { name: 'Which process area is it in?' });
   expect(await screen.findByText('Choose a process area.')).toBeInTheDocument();
-  expect(area).toHaveFocus();
+  await waitFor(() => expect(area).toHaveFocus());
   expect(area).toHaveAccessibleDescription(/Choose a process area\./);
   expect(screen.getByRole('textbox')).toHaveValue('Leavers');
 });

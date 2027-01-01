@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createProcess } from '@/server/create-process';
 import { optionsFor } from '@/server/new-process';
@@ -47,7 +47,7 @@ test('shows every problem at its field, keeps what was typed and goes to the fir
   const area = screen.getByRole('combobox', { name: 'Which process area is it in?' });
   expect(area).toHaveAccessibleDescription('Choose a process area.');
   expect(area).toBeInvalid();
-  expect(area).toHaveFocus();
+  await waitFor(() => expect(area).toHaveFocus());
   expect(screen.getByText('Choose at least one team.')).toBeInTheDocument();
   expect(screen.getByRole('textbox')).toHaveValue('Laptops');
   expect(screen.getByRole('checkbox', { name: 'HR' })).not.toBeChecked();

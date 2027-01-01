@@ -114,7 +114,7 @@ test('a missing answer stops only that file, and moves you to it', async () => {
   await waitFor(() => expect(send).toHaveBeenCalledOnce());
   expect(send.mock.calls[0][1].map((i) => i.name)).toEqual(['a.pdf']);
   expect(await screen.findByText('Say whose words are in it.')).toBeInTheDocument();
-  expect(group('b.pdf').getByRole('radio', { name: 'Only mine' })).toHaveFocus();
+  await waitFor(() => expect(group('b.pdf').getByRole('radio', { name: 'Only mine' })).toHaveFocus());
 });
 
 test("the server's answer is shown beside the file, and what was chosen stays", async () => {
@@ -246,7 +246,7 @@ test('writing down how someone outside agreed', async () => {
   const box = screen.getByRole('textbox', { name: 'How did they agree?' });
   await userEvent.click(screen.getByRole('button', { name: 'Save' }));
   expect(await screen.findByText('Say how they agreed.')).toBeInTheDocument();
-  expect(box).toHaveFocus();
+  await waitFor(() => expect(box).toHaveFocus());
   expect(box).toHaveAccessibleDescription(/Say how they agreed\./);
 });
 
@@ -293,8 +293,8 @@ test('outside companies: the owner can add and remove them', async () => {
   await userEvent.type(aside.getByRole('textbox', { name: 'What do they do?' }), 'Prepares the desk');
   await userEvent.click(aside.getByRole('button', { name: 'Add company' }));
   expect(await aside.findByText('Added Clean Co.')).toBeInTheDocument();
+  await waitFor(() => expect(name).toHaveFocus());
   expect(name).toHaveValue('');
-  expect(name).toHaveFocus();
 });
 
 test('outside companies: a verifier can only read them, and a viewer is not told', () => {
@@ -409,7 +409,7 @@ test('turning one off says who it affects, and needs a reason', async () => {
   const reason = screen.getByRole('textbox', { name: 'Why does the AI need them?' });
   await userEvent.click(screen.getByRole('button', { name: 'Let the AI see them' }));
   expect(await screen.findByText('Say why.')).toBeInTheDocument();
-  expect(reason).toHaveFocus();
+  await waitFor(() => expect(reason).toHaveFocus());
   first.unmount();
   // Only Mei's own words, or no one's: nobody to ask.
   for (const source of [email, sop]) {

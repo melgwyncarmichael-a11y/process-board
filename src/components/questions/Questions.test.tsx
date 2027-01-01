@@ -124,7 +124,7 @@ test('sending stops a save that was about to happen, and a problem keeps the wor
   expect(save).not.toHaveBeenCalled();
   expect(c.getByText('Mei Lin has already answered this.')).toBeInTheDocument();
   expect(box).toHaveValue('Kept');
-  expect(box).toHaveFocus();
+  await vi.waitFor(() => expect(box).toHaveFocus());
 });
 
 test('what was saved before is still in the box', () => {
