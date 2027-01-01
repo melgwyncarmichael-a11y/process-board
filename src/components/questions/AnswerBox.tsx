@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState } from 'react';
 import form from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import type { OpenQuestion } from '@/lib/questions';
@@ -23,7 +24,7 @@ type Props = {
 
 /** Saves by itself while someone types. Without browser code there is a button for that instead. */
 export function AnswerBox({ processId, list, question: { id, unsent }, askHref }: Props) {
-  const { state, sending, form: formProps } = useServerForm(sendAnswer, { values: { text: unsent?.text ?? '' }, errors: {} });
+  const { state, sending, notSent, form: formProps } = useServerForm(sendAnswer, { values: { text: unsent?.text ?? '' }, errors: {} });
   const [note, setNote] = useState(unsent ? savedNote(unsent.saved) : '');
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const last = useRef(unsent?.text ?? '');
@@ -91,6 +92,7 @@ export function AnswerBox({ processId, list, question: { id, unsent }, askHref }
       <p role="status" className={form.hint}>
         {note}
       </p>
+      <NotSent show={notSent} />
       <div className={form.actions}>
         <button type="submit" className="btn btn-primary" aria-disabled={sending}>
           {sending ? 'Sending…' : 'Send answer'}

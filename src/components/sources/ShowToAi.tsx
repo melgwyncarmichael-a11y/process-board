@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import form from '@/components/form/Form.module.css';
 import { PageHeading } from '@/components/PageHeading';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import { MAX_REASON, PRIVATE, type Private, type ReasonState } from '@/lib/privacy';
@@ -18,7 +19,7 @@ type Props = {
 const START: ReasonState = { values: { reason: '' }, errors: {} };
 
 export function ShowToAi({ processId, source, what }: Props) {
-  const { state, sending, form: formProps } = useServerForm(showToAi, START);
+  const { state, sending, notSent, form: formProps } = useServerForm(showToAi, START);
   const { reason } = state.errors;
   return (
     <>
@@ -60,6 +61,7 @@ export function ShowToAi({ processId, source, what }: Props) {
           />
           <Problem id="reason-problem">{reason}</Problem>
         </div>
+        <NotSent show={notSent} />
         <div className={form.actions}>
           <Link href={`/p/${processId}/sources?preview=${source.id}`} className="btn">
             Keep them hidden

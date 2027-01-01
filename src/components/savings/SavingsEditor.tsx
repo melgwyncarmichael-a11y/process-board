@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import formStyles from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import {
   PROCESS_PART,
@@ -36,7 +37,7 @@ const useBrowserCode = () => useSyncExternalStore(never, () => true, () => false
 
 export function SavingsEditor({ processId, owner, view, chosen }: Props) {
   const { canSave, steps, process: savedProcess, setAside } = view;
-  const { state, sending, form } = useServerForm(saveSavings, START);
+  const { state, sending, notSent, form } = useServerForm(saveSavings, START);
   const numbers = useNumbers(view, state);
   const isLive = useBrowserCode();
   const chosenPart = stepPart(chosen.id);
@@ -171,6 +172,7 @@ export function SavingsEditor({ processId, owner, view, chosen }: Props) {
             .
           </p>
         )}
+        <NotSent show={notSent && isEdited} />
         <div className={formStyles.actions}>
           {canSave && (
             <button type="submit" className="btn btn-primary" aria-disabled={sending || undefined}>

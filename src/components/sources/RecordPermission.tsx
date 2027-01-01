@@ -2,6 +2,7 @@
 
 import Link from 'next/link';
 import form from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import { MAX_NOTE, type PermissionState } from '@/lib/sources';
@@ -15,7 +16,7 @@ type Props = {
 
 export function RecordPermission({ processId, source }: Props) {
   const start: PermissionState = { values: { note: '' }, errors: {} };
-  const { state, sending, form: formProps } = useServerForm(recordPermission, start);
+  const { state, sending, notSent, form: formProps } = useServerForm(recordPermission, start);
   const { note } = state.errors;
   return (
     <section className={`${styles.box} ${styles.ask}`} aria-labelledby="permission-heading">
@@ -44,6 +45,7 @@ export function RecordPermission({ processId, source }: Props) {
           />
           <Problem id="note-problem">{note}</Problem>
         </div>
+        <NotSent show={notSent} />
         <div className={form.actions}>
           <button type="submit" className="btn btn-primary" aria-disabled={sending}>
             {sending ? 'Saving…' : 'Save'}

@@ -2,6 +2,7 @@
 
 import { useEffect } from 'react';
 import form from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import { type CompanyState, MAX_DOES, MAX_NAME } from '@/lib/sources';
@@ -11,7 +12,7 @@ import styles from './Sources.module.css';
 const START: CompanyState = { values: { name: '', does: '' }, errors: {} };
 
 export function CompanyForm({ processId }: { processId: string }) {
-  const { state, sending, form: formProps } = useServerForm(addCompany, START);
+  const { state, sending, notSent, form: formProps } = useServerForm(addCompany, START);
   const { values, errors, added } = state;
   const { ref } = formProps;
 
@@ -56,8 +57,9 @@ export function CompanyForm({ processId }: { processId: string }) {
         <Problem id="company-does-problem">{errors.does}</Problem>
       </div>
       <p role="status" className={styles.message}>
-        {added && `Added ${added}.`}
+        {added && !notSent && `Added ${added}.`}
       </p>
+      <NotSent show={notSent} />
       <div>
         <button type="submit" className="btn" aria-disabled={sending}>
           {sending ? 'Adding…' : 'Add company'}

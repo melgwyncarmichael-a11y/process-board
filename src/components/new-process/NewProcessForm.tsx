@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AreaField } from '@/components/form/AreaField';
 import form from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import { type FormState, MAX_NAME, type NewProcessOptions } from '@/lib/new-process';
@@ -38,7 +39,7 @@ export function NewProcessForm({ options, attempt, groupId }: Props) {
     },
     errors: {},
   };
-  const { state, sending, form: formProps } = useServerForm(createProcess, start);
+  const { state, sending, notSent, form: formProps } = useServerForm(createProcess, start);
   const { values, errors } = state;
 
   return (
@@ -156,6 +157,7 @@ export function NewProcessForm({ options, attempt, groupId }: Props) {
         <Problem id="approver-problem">{errors.approverId}</Problem>
       </div>
 
+      <NotSent show={notSent} />
       <div className={form.actions}>
         <button type="submit" className="btn btn-primary" aria-disabled={sending}>
           {sending ? 'Creating…' : 'Create and add sources'}

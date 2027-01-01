@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { AreaField } from '@/components/form/AreaField';
 import form from '@/components/form/Form.module.css';
+import { NotSent } from '@/components/form/NotSent';
 import { Problem } from '@/components/form/Problem';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import type { GroupState } from '@/lib/groups';
@@ -19,7 +20,7 @@ type Props = {
 };
 
 export function GroupForm({ action, start, hidden, areas, submit, cancel }: Props) {
-  const { state, sending, form: formProps } = useServerForm(action, { values: start, errors: {} });
+  const { state, sending, notSent, form: formProps } = useServerForm(action, { values: start, errors: {} });
   const { values, errors } = state;
   return (
     <form {...formProps} className={`${form.form} ${form.narrow}`}>
@@ -45,6 +46,7 @@ export function GroupForm({ action, start, hidden, areas, submit, cancel }: Prop
         <Problem id="name-problem">{errors.name}</Problem>
       </div>
       {areas && <AreaField areas={areas} value={values.area} error={errors.area} />}
+      <NotSent show={notSent} />
       <div className={form.actions}>
         <button type="submit" className="btn btn-primary" aria-disabled={sending}>
           {sending ? 'Saving…' : submit}
