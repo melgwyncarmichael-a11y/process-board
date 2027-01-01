@@ -84,3 +84,13 @@ test('amounts are rounded once, and never show as minus nothing', () => {
   expect(amount(-3952.5)).toMatch(/^-3,95[23]$/);
   expect(amount(1234567)).toBe('1,234,567');
 });
+
+test('an exact number of months stays exact when there are cents', () => {
+  for (const [setupCost, fees, months] of [[2.1, 0.3, 7], [0.07, 0.01, 7], [10.8, 0.3, 36]]) {
+    const saved = savingsFor(
+      { timesAMonth: 1, hourlyCost: 0, setupCost, monthlyCost: 0 },
+      [{ stepId: 'a', today: { minutes: 0, wrongIn100: 0, minutesToFix: 0, fees }, whatIf: { fees: 0 } }],
+    );
+    expect(saved.paysBackIn).toBe(months);
+  }
+});

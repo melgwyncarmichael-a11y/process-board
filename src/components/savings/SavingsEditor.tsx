@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { type FormEvent, useEffect, useRef, useSyncExternalStore } from 'react';
+import { type FormEvent, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import formStyles from '@/components/form/Form.module.css';
 import { problemMark, useServerForm } from '@/components/form/useServerForm';
 import {
@@ -74,7 +74,13 @@ export function SavingsEditor({ processId, owner, view, chosen }: Props) {
   const elsewhere = steps.filter(
     (s) => s.id !== chosen.id && numbers.edited.includes(stepPart(s.id)) && Object.keys(problemsIn(stepPart(s.id))).length > 0,
   );
+  /** In a step that has left the draft, so nobody can put it right here. Good numbers for one are still saved. */
+  const isStuck = (part: string) =>
+    part !== PROCESS_PART && !steps.some((s) => stepPart(s.id) === part) && Object.keys(readStep((f) => numbers.values(part)[f]).errors).length > 0;
   const isEdited = numbers.edited.length > 0;
+  // What was said about a save goes for good once there is nothing left to save.
+  const [dealtWith, setDealtWith] = useState<SaveState>();
+  if (!isEdited && state.problems.length > 0 && dealtWith !== state) setDealtWith(state);
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     if (!sending) numbers.markSent();
@@ -142,7 +148,7 @@ export function SavingsEditor({ processId, owner, view, chosen }: Props) {
       </div>
       {!isMissing && wholeProcess}
       <div className={styles.bar}>
-        {state.problems.length > 0 && isEdited && (
+        {state.problems.length > 0 && isEdited && dealtWith !== state && (
           <div role="alert" tabIndex={-1} data-problem="">
             {state.problems.map((p) => (
               <p key={p} className={formStyles.problem}>
@@ -197,7 +203,7 @@ export function SavingsEditor({ processId, owner, view, chosen }: Props) {
       {hidden(PROCESS_PART)}
       {hidden(chosenPart)}
       {numbers.edited
-        .filter((part) => part !== PROCESS_PART && part !== chosenPart)
+        .filter((part) => part !== PROCESS_PART && part !== chosenPart && !isStuck(part))
         .flatMap((part) => [
           <input key={part} type="hidden" name={fieldName(part, 'rev')} value={numbers.rev(part)} />,
           ...Object.entries(numbers.values(part)).map(([field, value]) => (

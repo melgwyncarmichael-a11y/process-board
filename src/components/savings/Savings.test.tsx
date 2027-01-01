@@ -199,3 +199,38 @@ test('the totals are read out once, after typing stops', () => {
   expect(said()).toMatch(/^Time saved a month: 2\.7 hours\./);
   vi.useRealTimers();
 });
+
+test('undo also takes away what was said about the last save', async () => {
+  answers({ problems: ['Farah Aziz changed the numbers.'] });
+  show();
+  type('Minutes each time, what if', '9');
+  await save();
+  expect(await screen.findByText('Farah Aziz changed the numbers.')).toBeInTheDocument();
+  await userEvent.click(screen.getByRole('button', { name: 'Undo my changes' }));
+  type('Minutes each time, what if', '8');
+  expect(screen.queryByText('Farah Aziz changed the numbers.')).not.toBeInTheDocument();
+});
+
+test.each(['abc', ''])('“%s” in a step that has left the draft does not stop the rest from being saved', async (wrong) => {
+  answers({ saved: 'x' });
+  const { rerender } = show(onboarding, 'mei-lin', 'deliver-laptop');
+  type('Fees each time (SGD), today', wrong);
+  const later = structuredClone(onboarding);
+  later.draft!.steps = later.draft!.steps.filter((s) => s.id !== 'deliver-laptop');
+  rerender(page(later, 'mei-lin', 'offer-signed'));
+  type('Minutes each time, today', '11');
+  await save();
+  expect(sent()).toMatchObject({ 'step:offer-signed:today:minutes': '11' });
+  expect(Object.keys(sent()).filter((k) => k.startsWith('step:deliver-laptop'))).toEqual([]);
+});
+
+test('good numbers for a step that has left the draft are still sent', async () => {
+  answers({ saved: 'x' });
+  const { rerender } = show(onboarding, 'mei-lin', 'deliver-laptop');
+  type('Fees each time (SGD), today', '40');
+  const later = structuredClone(onboarding);
+  later.draft!.steps = later.draft!.steps.filter((s) => s.id !== 'deliver-laptop');
+  rerender(page(later, 'mei-lin', 'offer-signed'));
+  await save();
+  expect(sent()).toMatchObject({ 'step:deliver-laptop:today:fees': '40' });
+});
